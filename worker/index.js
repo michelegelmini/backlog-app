@@ -31,7 +31,21 @@ async function importPsn(s) {
   return s.applyImport(await psnGames(tok.accessToken), 'psn')
 }
 
+// l'app per iPhone e Mac carica i file da backlog-app://app: solo quell'origine può chiamare le API da fuori
+const NATIVE = 'backlog-app://app'
+const cors = (request) => (request.headers.get('origin') === NATIVE
+  ? { 'access-control-allow-origin': NATIVE, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400', vary: 'origin' }
+  : {})
+
 async function api(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(request) })
+  const res = await route(request, env)
+  const h = new Headers(res.headers)
+  for (const [k, v] of Object.entries(cors(request))) h.set(k, v)
+  return new Response(res.body, { status: res.status, headers: h })
+}
+
+async function route(request, env) {
   const { pathname } = new URL(request.url)
   if (!(await authorized(request, env))) return err(401, 'Wrong sync key')
   const s = stub(env)

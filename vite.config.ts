@@ -2,12 +2,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// mode 'native' = versione dentro l'app per iPhone e Mac (docs/APP_NATIVA.md): senza service worker, i file sono già sul dispositivo
+export default defineConfig(({ mode }) => ({
   define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      disable: mode === 'native',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Backlog',
@@ -32,4 +34,4 @@ export default defineConfig({
   ],
   server: { proxy: { '/api': 'http://localhost:8787' } },
   test: { include: ['src/**/*.test.ts'] },
-})
+}))

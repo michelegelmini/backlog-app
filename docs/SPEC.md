@@ -19,3 +19,4 @@
 - 22/12/2026: hosting e sincronizzazione come podcast-app (Worker + Durable Object + chiave), niente Firebase. Dati non cifrati: non sensibili.
 - Lo stato scelto a mano non viene toccato dagli import; un gioco in backlog automatico che accumula ore diventa "Playing".
 - Al primo import: 0 minuti → Backlog (mai aperto); giocato negli ultimi 30 giorni → Playing; altrimenti Backlog da smistare.
+- 22/12/2026: Backlog diventa anche app vera per iPhone e Mac (Intel compreso), con lo stesso guscio di Bilancio. Dopo l'uso reale si valuta se pubblicarla (senza i dati di Michele) o tenerla privata.

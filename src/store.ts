@@ -1,6 +1,7 @@
 // Stato dell'app: copia locale (apre subito, anche offline) + sincronizzazione col Worker (/api/state) protetta dalla chiave.
 import { useEffect, useRef, useState } from 'react'
 import { demoState } from './demo'
+import { isNative } from './native'
 import type { Item, Settings, Snapshot } from './engine/types'
 
 export interface State {
@@ -12,6 +13,23 @@ export interface State {
 
 const LS = 'backlog.v1'
 export const KEY_LS = 'backlog.syncKey'
+// nell'app nativa i file sono dentro l'app: le chiamate vanno all'indirizzo del server collegato (dal link di collegamento)
+const SERVER_LS = 'backlog.server'
+export const server = () => { try { return isNative ? localStorage.getItem(SERVER_LS) ?? '' : '' } catch { return '' } }
+
+/** Collega il dispositivo: accetta il link https://…/#sync=CHIAVE o, nel sito, la sola chiave. Restituisce un errore o '' */
+export function linkDevice(input: string): string {
+  const t = input.trim()
+  const m = /^(https:\/\/[A-Za-z0-9.-]+)\/?#sync=([A-Za-z0-9]{16,64})$/.exec(t)
+  if (m) {
+    if (isNative) try { localStorage.setItem(SERVER_LS, m[1]) } catch { /* niente */ }
+    setSyncKey(m[2]); return ''
+  }
+  if (isNative) return 'Paste the whole link: https://…/#sync=…'
+  if (!/^[A-Za-z0-9]{16,64}$/.test(t)) return 'That does not look like a sync key'
+  setSyncKey(t); return ''
+}
+export const unlinkDevice = () => { setSyncKey(''); try { localStorage.removeItem(SERVER_LS) } catch { /* niente */ } }
 export const isDemo = () => new URLSearchParams(location.search).has('demo')
 export const syncKey = () => { try { return localStorage.getItem(KEY_LS) ?? '' } catch { return '' } }
 export const setSyncKey = (k: string) => { try { k ? localStorage.setItem(KEY_LS, k) : localStorage.removeItem(KEY_LS) } catch { /* niente */ } }
@@ -21,7 +39,8 @@ const readLocal = (): State => { try { return { ...empty(), ...JSON.parse(localS
 const writeLocal = (s: State) => { try { localStorage.setItem(LS, JSON.stringify(s)) } catch { /* pieno */ } }
 
 export async function call<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const r = await fetch(path, {
+  if (isNative && !server()) throw new Error('Link this device in Settings first')
+  const r = await fetch(server() + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { authorization: 'Bearer ' + syncKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),

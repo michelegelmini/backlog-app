@@ -1,5 +1,5 @@
 // Backlog: giochi, film e serie in un'unica libreria.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Item } from './engine/types'
 import { setSyncKey, useBacklog } from './store'
 import { Icon } from './ui'
@@ -26,6 +26,16 @@ export default function App() {
   const [triage, setTriage] = useState(false)
   const items = useMemo(() => Object.fromEntries(Object.entries(s.items).filter(([, i]) => !i.deleted)), [s.items])
   const open = openId ? items[openId] : null
+  // "N" (e ⌘N nell'app per Mac) apre l'aggiunta di un titolo, se non si sta scrivendo
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (e.key !== 'n' || e.altKey || el?.closest('input, textarea, select, [role=dialog]')) return
+      e.preventDefault(); setTab('library'); setAdding(true)
+    }
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  }, [])
   const title = { library: 'Backlog', stats: 'Stats', wrap: 'Wrap', settings: 'Settings' }[tab]
 
   return (

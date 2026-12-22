@@ -1,7 +1,8 @@
 // Impostazioni: chiave di sincronizzazione, Steam, PlayStation, backup.
 import { useState } from 'react'
 import type { State } from '../store'
-import { call, setSyncKey, syncKey } from '../store'
+import { isNative, nativeSaveFile } from '../native'
+import { call, linkDevice, syncKey, unlinkDevice } from '../store'
 
 declare const __BUILD__: string
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never')
@@ -20,9 +21,12 @@ export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: {
   }
 
   const backup = () => {
-    const blob = new Blob([JSON.stringify({ format: 'backlog', v: 1, items: s.items, snaps: s.snaps, st: s.st }, null, 1)], { type: 'application/json' })
+    const name = `backlog-${new Date().toISOString().slice(0, 10)}.json`
+    const json = JSON.stringify({ format: 'backlog', v: 1, items: s.items, snaps: s.snaps, st: s.st }, null, 1)
+    // nell'app nativa i download con blob non funzionano: salvataggio nativo
+    if (isNative) { nativeSaveFile(name, json).catch((e) => note('backup', (e as Error).message)); return }
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob); a.download = `backlog-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name; a.click()
   }
 
   return (
@@ -36,14 +40,15 @@ export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: {
             <p className="muted small">{sync.err ? `Problem: ${sync.err}` : 'This device is linked. Your library syncs between iPhone and Mac.'}</p>
             <div className="btns">
               <button className="pill soft" onClick={() => pull()}>Sync now</button>
-              <button className="pill ghost" onClick={() => { setSyncKey(''); location.reload() }}>Unlink this device</button>
+              <button className="pill ghost" onClick={() => { unlinkDevice(); location.reload() }}>Unlink this device</button>
             </div>
           </>
         ) : (
           <>
-            <p className="muted small">Paste your sync key to link this device. Without it, the library stays only here.</p>
-            <input type="password" autoComplete="off" placeholder="Sync key" value={key} onChange={(e) => setKey(e.target.value.trim())} aria-label="Sync key" />
-            <button className="pill" disabled={key.length < 16} onClick={() => { setSyncKey(key); location.reload() }}>Link</button>
+            <p className="muted small">{isNative ? 'Paste your link (https://…/#sync=…) to connect this app to your server.' : 'Paste your sync key to link this device. Without it, the library stays only here.'}</p>
+            <input type="password" autoComplete="off" placeholder={isNative ? 'Link' : 'Sync key'} value={key} onChange={(e) => setKey(e.target.value.trim())} aria-label={isNative ? 'Link' : 'Sync key'} />
+            <button className="pill" disabled={key.length < 16} onClick={() => { const e = linkDevice(key); if (e) note('link', e); else location.reload() }}>Link</button>
+            {msg.link && <p className="small">{msg.link}</p>}
           </>
         )}
       </section>
@@ -84,7 +89,8 @@ export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: {
       <section className="card">
         <h2>Backup</h2>
         <p className="muted small">{Object.keys(s.items).length} titles, {s.snaps.length} daily snapshots.</p>
-        <button className="pill soft" onClick={backup}>Download backup (JSON)</button>
+        <button className="pill soft" onClick={backup}>{isNative ? 'Save backup (JSON)' : 'Download backup (JSON)'}</button>
+        {msg.backup && <p className="small">{msg.backup}</p>}
       </section>
 
       <p className="muted small center">Backlog · version {__BUILD__.slice(0, 16).replace('T', ' ')}</p>

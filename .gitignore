@@ -10,3 +10,4 @@ coverage/
 .claude/settings.local.json
 *.tsbuildinfo
 SYNC-KEY.txt
+native/web/

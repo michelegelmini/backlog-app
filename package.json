@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:native": "tsc -b && vite build --mode native --outDir native/web --emptyOutDir",
+    "icons:native": "python3 tools/icons.py",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
