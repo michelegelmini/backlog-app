@@ -5,7 +5,7 @@ import {
   exchangeAccessCodeForAuthTokens, exchangeNpssoForAccessCode, exchangeRefreshTokenForAuthTokens,
   getPurchasedGames, getUserPlayedGames,
 } from 'psn-api'
-import { isoDurationToMinutes } from '../src/engine/merge'
+import { dedupePsn, isoDurationToMinutes, psnPlatform } from '../src/engine/merge'
 
 export async function tokensFromNpsso(npsso) {
   const code = await exchangeNpssoForAccessCode(npsso)
@@ -13,7 +13,6 @@ export async function tokensFromNpsso(npsso) {
 }
 export const refresh = (rt) => exchangeRefreshTokenForAuthTokens(rt)
 
-const plat = (s = '') => (/ps5/i.test(s) ? 'ps5' : /ps4/i.test(s) ? 'ps4' : 'other')
 const day = (iso) => (iso ? iso.slice(0, 10) : undefined)
 const https = (u) => (u && u.startsWith('https://') ? u : undefined)
 
@@ -29,7 +28,7 @@ export async function psnGames(accessToken) {
       const prev = out.get(key)
       const minutes = isoDurationToMinutes(t.playDuration) + (prev?.minutes ?? 0)
       out.set(key, {
-        id: key, title: t.concept?.name ?? t.name, platform: prev?.platform === 'ps5' ? 'ps5' : plat(t.category), minutes,
+        id: key, title: t.concept?.name ?? t.name, platform: prev?.platform === 'ps5' ? 'ps5' : psnPlatform(t.titleId, t.category), minutes,
         lastPlayed: [prev?.lastPlayed, day(t.lastPlayedDateTime)].filter(Boolean).sort().pop(),
         cover: prev?.cover ?? cover, ext: { psnTitleId: t.titleId, psnConceptId: t.concept?.id },
       })
@@ -46,11 +45,11 @@ export async function psnGames(accessToken) {
       const key = 'psn-' + (p.conceptId ?? p.titleId)
       if (out.has(key)) continue
       out.set(key, {
-        id: key, title: p.name, platform: plat(p.platform), minutes: 0, cover: https(p.image?.url),
+        id: key, title: p.name, platform: psnPlatform(p.titleId, p.platform), minutes: 0, cover: https(p.image?.url),
         ext: { psnTitleId: p.titleId, psnConceptId: p.conceptId ? Number(p.conceptId) : undefined, psPlus: p.membership === 'PS_PLUS' || undefined },
       })
     }
     if (games.length < 100) break
   }
-  return [...out.values()]
+  return dedupePsn([...out.values()])
 }

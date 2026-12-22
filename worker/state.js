@@ -1,7 +1,7 @@
 // Stato di Backlog in un Durable Object con SQLite: un solo oggetto ("michele").
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
 import { DurableObject } from 'cloudflare:workers'
-import { mergeImport, snapshotOf, today } from '../src/engine/merge'
+import { cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
 
@@ -53,6 +53,8 @@ export class BacklogState extends DurableObject {
   async applyImport(imported, source) {
     const items = await this.items()
     const changed = mergeImport(items, imported)
+    // PSN: toglie doppioni e app rimasti da import precedenti
+    if (source === 'psn') Object.assign(changed, cleanupPsn({ ...items, ...changed }, new Set(imported.map((g) => g.id))))
     await this.putItems(changed)
     const st = (await this.ctx.storage.get('st')) ?? {}
     await this.ctx.storage.put('st', { ...st, lastImport: { ...st.lastImport, [source]: new Date().toISOString() } })

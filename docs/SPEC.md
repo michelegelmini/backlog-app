@@ -20,3 +20,8 @@
 - Lo stato scelto a mano non viene toccato dagli import; un gioco in backlog automatico che accumula ore diventa "Playing".
 - Al primo import: 0 minuti → Backlog (mai aperto); giocato negli ultimi 30 giorni → Playing; altrimenti Backlog da smistare.
 - 22/12/2026: Backlog diventa anche app vera per iPhone e Mac (Intel compreso), con lo stesso guscio di Bilancio. Dopo l'uso reale si valuta se pubblicarla (senza i dati di Michele) o tenerla privata.
+
+## Correzioni di Michele (22/12)
+- PSN: niente doppioni. Lo stesso gioco arriva sia dalla cronologia (con le ore) sia dalla libreria acquistata/PS Plus (senza ore): si tiene una voce sola per titolo, quella con le ore, prendendo la copertina dall'altra. Al prossimo import PSN i doppioni già entrati spariscono (solo quelli senza ore e senza una scelta di Michele).
+- PSN: le app multimediali (YouTube, Netflix, Spotify, Disney+, ecc.) non sono giochi e non si importano.
+- PSN: PS4/PS5 si riconosce dal codice del titolo (CUSA = PS4, PPSA = PS5).

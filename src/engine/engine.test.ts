@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isoDurationToMinutes, mergeImport, neverOpened, normTitle, snapshotOf, type Imported } from './merge'
+import { cleanupPsn, dedupePsn, isMediaApp, isoDurationToMinutes, mergeImport, neverOpened, normTitle, psnPlatform, snapshotOf, type Imported } from './merge'
 import { playInYear, summary, wrap } from './stats'
 import type { Item, Snapshot } from './types'
 
@@ -79,5 +79,50 @@ describe('statistiche', () => {
   })
   it('istantanea solo dei giochi con ore', () => {
     expect(snapshotOf(items, '2027-01-01').minutes).toEqual({ a: 600, b: 120 })
+  })
+})
+
+describe('PlayStation', () => {
+  it('niente app multimediali', () => {
+    expect(isMediaApp('YouTube')).toBe(true)
+    expect(isMediaApp('Netflix')).toBe(true)
+    expect(isMediaApp('Disney+')).toBe(true)
+    expect(isMediaApp('Spotify™')).toBe(true)
+    expect(isMediaApp('Nowhere Prophet')).toBe(false)
+    expect(isMediaApp('Assassin\'s Creed IV Black Flag')).toBe(false)
+  })
+  it('piattaforma dal titleId', () => {
+    expect(psnPlatform('CUSA01234_00', 'unknown')).toBe('ps4')
+    expect(psnPlatform('PPSA01234_00')).toBe('ps5')
+    expect(psnPlatform(undefined, 'PS5')).toBe('ps5')
+  })
+  it('doppioni: tiene la voce con le ore e toglie YouTube', () => {
+    const out = dedupePsn([
+      g({ id: 'psn-1', title: "Assassin's Creed® IV Black Flag", platform: 'ps4', minutes: 2580, lastPlayed: '2020-01-01', ext: { psnTitleId: 'CUSA00001_00' } }),
+      g({ id: 'psn-CUSA9', title: "Assassin's Creed IV Black Flag", platform: 'ps4', minutes: 0, cover: 'https://x/c.jpg', ext: { psnTitleId: 'CUSA00009_00', psPlus: true } }),
+      g({ id: 'psn-yt', title: 'YouTube', platform: 'ps5', minutes: 900 }),
+      g({ id: 'psn-2', title: 'Astro Bot', platform: 'ps5', minutes: 0 }),
+    ])
+    expect(out.map((x) => x.id).sort()).toEqual(['psn-1', 'psn-2'])
+    const ac = out.find((x) => x.id === 'psn-1')!
+    expect(ac.minutes).toBe(2580)
+    expect(ac.cover).toBe('https://x/c.jpg')
+    expect(ac.ext?.psPlus).toBe(true)
+  })
+  it('pulizia: doppioni senza ore e app spariscono, le scelte di Michele restano', () => {
+    const base = { kind: 'game' as const, status: 'backlog' as const, addedAt: '2026-12-22', t: 0 }
+    const items: Record<string, Item> = {
+      'psn-1': { ...base, id: 'psn-1', title: 'AC', platform: 'other', minutes: 100, ext: { psnTitleId: 'CUSA1_00' } },
+      'psn-dup': { ...base, id: 'psn-dup', title: 'AC', platform: 'ps4', minutes: 0 },
+      'psn-yt': { ...base, id: 'psn-yt', title: 'YouTube', platform: 'ps5', minutes: 900 },
+      'psn-mine': { ...base, id: 'psn-mine', title: 'X', platform: 'ps5', minutes: 0, statusByUser: true },
+      'steam-1': { ...base, id: 'steam-1', title: 'AC', platform: 'steam', minutes: 0 },
+    }
+    const c = cleanupPsn(items, new Set(['psn-1']), 9)
+    expect(c['psn-dup'].deleted).toBe(true)
+    expect(c['psn-yt'].deleted).toBe(true)
+    expect(c['psn-mine']).toBeUndefined()
+    expect(c['steam-1']).toBeUndefined()
+    expect(c['psn-1'].platform).toBe('ps4')
   })
 })

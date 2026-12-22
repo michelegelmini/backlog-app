@@ -70,3 +70,49 @@ export function isoDurationToMinutes(s?: string): number {
 
 // titolo per confronti (doppioni tra PS4 e PS5, ™ ®, maiuscole)
 export const normTitle = (s: string) => s.toLowerCase().replace(/[™®©:’'".,!?\-–—]/g, ' ').replace(/\b(ps4|ps5|playstation ?[45]|edition|remastered|director s cut)\b/g, ' ').replace(/\s+/g, ' ').trim()
+
+// ── PlayStation: piattaforma, app non giochi, doppioni ─────────────────────────────
+
+// app multimediali che PSN elenca tra i "giochi"
+const MEDIA = /^(youtube|netflix|spotify|twitch|disney\+?|prime video|amazon prime video|apple tv\+?|dazn|plex|crunchyroll|now|infinity\+?|raiplay|mediaset infinity|paramount\+?|max|hbo max|discovery\+?|tim ?vision|sky go|pluto tv|media player|sharefactory|share factory|ps remote play|playstation vr|playstation plus|ps plus|ps vr2 app|web browser|tv ?& ?video|pornhub)\b/i
+export const isMediaApp = (title: string) => MEDIA.test(title.trim().replace(/[™®]/g, ''))
+
+// CUSA… = PS4, PPSA… = PS5; altrimenti la categoria o la piattaforma dichiarata
+export function psnPlatform(titleId?: string, hint = ''): Platform {
+  if (/^PPSA/i.test(titleId ?? '')) return 'ps5'
+  if (/^CUSA/i.test(titleId ?? '')) return 'ps4'
+  return /ps5/i.test(hint) ? 'ps5' : /ps4/i.test(hint) ? 'ps4' : 'other'
+}
+
+// unisce le voci PSN con lo stesso titolo (es. versione giocata e copia in libreria): tiene quella con più ore
+export function dedupePsn(list: Imported[]): Imported[] {
+  const by = new Map<string, Imported>()
+  for (const g of list) {
+    if (isMediaApp(g.title)) continue
+    const k = normTitle(g.title)
+    const o = by.get(k)
+    if (!o) { by.set(k, g); continue }
+    const [keep, other] = (g.minutes > o.minutes || (g.minutes === o.minutes && !o.lastPlayed && g.lastPlayed)) ? [g, o] : [o, g]
+    by.set(k, {
+      ...keep,
+      minutes: keep.minutes,
+      platform: keep.platform === 'ps5' || other.platform === 'ps5' ? 'ps5' : keep.platform === 'other' ? other.platform : keep.platform,
+      cover: keep.cover ?? other.cover,
+      lastPlayed: [keep.lastPlayed, other.lastPlayed].filter(Boolean).sort().pop(),
+      ext: { ...other.ext, ...keep.ext, psPlus: keep.ext?.psPlus ?? other.ext?.psPlus },
+    })
+  }
+  return [...by.values()]
+}
+
+// pulizia della libreria già importata: toglie app e doppioni PSN (che il nuovo import non manda più), corregge la piattaforma
+export function cleanupPsn(items: Record<string, Item>, keepIds: Set<string>, t = Date.now()): Record<string, Item> {
+  const changed: Record<string, Item> = {}
+  for (const i of Object.values(items)) {
+    if (!i.id.startsWith('psn-') || i.deleted) continue
+    if (!keepIds.has(i.id) && !i.statusByUser && (isMediaApp(i.title) || !i.minutes)) { changed[i.id] = { ...i, deleted: true, t }; continue }
+    const p = psnPlatform(i.ext?.psnTitleId, i.platform)
+    if (i.platform === 'other' && p !== 'other') changed[i.id] = { ...i, platform: p, t }
+  }
+  return changed
+}
