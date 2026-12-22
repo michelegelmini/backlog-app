@@ -1,6 +1,6 @@
 # App per iPhone e Mac (cartella native/): compilata sui Mac di GitHub e mandata su TestFlight. Vedi docs/APP_NATIVA.md.
 # A mano: Actions > "App iPhone e Mac" > Run workflow. In automatico ogni due mesi, perché le build TestFlight scadono dopo 90 giorni.
-# I Mac di GitHub consumano i minuti gratuiti del piano (comuni a tutte le app): niente compilazione a ogni push.
+# I Mac di GitHub consumano i minuti gratuiti del piano: niente compilazione a ogni push.
 # Segreti del repository: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenuto del file .p8), APPLE_TEAM_ID
 name: App iPhone e Mac
 on:
@@ -10,6 +10,11 @@ on:
         description: 'Solo prova con dati finti, senza firma né invio'
         type: boolean
         default: false
+      mac:
+        description: 'Mac di GitHub: intel ha meno coda ma impiega 30 minuti invece di 5'
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
   schedule:
     - cron: '0 5 1 */2 *'
 permissions:
@@ -21,8 +26,8 @@ env:
   PROJECT: native/Backlog.xcodeproj
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: ${{ inputs.mac || 'macos-26' }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,25 +47,25 @@ jobs:
           xcodebuild -quiet -project "$PROJECT" -scheme Backlog -configuration Debug -destination 'platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-
           xcodebuild -quiet -project "$PROJECT" -scheme Backlog -configuration Debug -destination "id=$SIM" \
-            -derivedDataPath "$RUNNER_TEMP/dd" build CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath "$RUNNER_TEMP/dd" build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- # senza firma niente portachiavi: la chiave non si salva
           "$RUNNER_TEMP/dd/Build/Products/Debug/Backlog.app/Contents/MacOS/Backlog" > "$RUNNER_TEMP/prova/mac.txt" 2>&1 & MAC=$!
           xcrun simctl bootstatus "$SIM"
           xcrun simctl install "$SIM" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Backlog.app"
           xcrun simctl launch "$SIM" it.michelegelmini.backlog
-          sleep 45
-          xcrun simctl io "$SIM" screenshot "$RUNNER_TEMP/prova/iphone-schermo.png"
-          DOCS="$(xcrun simctl get_app_container "$SIM" it.michelegelmini.backlog data)/Documents"
-          cp "$DOCS/selftest.json" "$RUNNER_TEMP/prova/iphone.json" || true
-          cp "$HOME/Library/Containers/it.michelegelmini.backlog/Data/Documents/selftest.png" "$RUNNER_TEMP/prova/mac.png" || true
+          IOS="$(xcrun simctl get_app_container "$SIM" it.michelegelmini.backlog data)/Documents"
+          MACDOCS="$HOME/Library/Containers/it.michelegelmini.backlog/Data/Documents"
+          for _ in $(seq 60); do [ -s "$IOS/selftest.json" ] && [ -s "$MACDOCS/selftest.json" ] && break; sleep 1; done
+          xcrun simctl io "$SIM" screenshot "$RUNNER_TEMP/prova/iphone.png"
+          cp "$MACDOCS/selftest.png" "$RUNNER_TEMP/prova/mac.png"
           kill $MAC || true
-          echo "== Mac"; grep SELFTEST "$RUNNER_TEMP/prova/mac.txt" || cat "$RUNNER_TEMP/prova/mac.txt"
-          echo "== iPhone"; cat "$RUNNER_TEMP/prova/iphone.json"
-      - uses: actions/upload-artifact@v4
-        if: env.PROVA == 'true' && !cancelled()
-        with:
-          name: prova
-          path: ${{ runner.temp }}/prova
-          retention-days: 5
+          # immagini (dati finti) nel log, in base64
+          for N in iphone mac; do
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "$RUNNER_TEMP/prova/$N.png" --out "$RUNNER_TEMP/prova/$N.jpg" > /dev/null
+            echo "IMG-$N-INIZIO"; base64 -b 4000 -i "$RUNNER_TEMP/prova/$N.jpg"; echo "IMG-$N-FINE"
+          done
+          echo "== Mac"; cat "$MACDOCS/selftest.json"; echo
+          echo "== iPhone"; cat "$IOS/selftest.json"; echo
+          ! grep -hE 'ERROR|"cspErrors":\["|"title":null' "$MACDOCS/selftest.json" "$IOS/selftest.json"
 
       # ── versione vera
       - run: npm test
