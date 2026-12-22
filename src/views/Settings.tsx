@@ -68,7 +68,12 @@ export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: {
             if (steamKey) { await call('/api/secret/steam', { key: steamKey }); setSteamKey('') }
             await pull()
           })}>Save</button>
-          <button className="pill" disabled={!linked || sync.busy || !s.has.steamKey} onClick={() => run('steam', () => runImport('steam'))}>Import now</button>
+          <button className="pill" disabled={!linked || sync.busy || (!s.has.steamKey && !steamKey) || !steamId} onClick={() => run('steam', async () => {
+            // salva prima profilo e chiave scritti qui, così "Import now" funziona anche senza premere Save
+            if (steamId !== s.st.steamId) await call('/api/state/settings', { st: { steamId } })
+            if (steamKey) { await call('/api/secret/steam', { key: steamKey }); setSteamKey('') }
+            return runImport('steam')
+          })}>Import now</button>
         </div>
         {msg.steam && <p className="small">{msg.steam}</p>}
       </section>

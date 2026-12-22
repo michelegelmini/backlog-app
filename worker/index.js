@@ -18,7 +18,8 @@ async function authorized(request, env) {
 async function importSteam(s) {
   const key = await s.secret('steamKey')
   const st = (await s.getAll()).st
-  if (!key || !st.steamId) throw new Error('Steam: add the API key and your profile in Settings')
+  if (!key) throw new Error('Steam: the API key is missing, paste it and press Save')
+  if (!st.steamId) throw new Error('Steam: the profile is missing, write your custom URL name and press Save')
   return s.applyImport(await steamGames(key, st.steamId), 'steam')
 }
 
