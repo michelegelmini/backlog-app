@@ -1,0 +1,93 @@
+// Impostazioni: chiave di sincronizzazione, Steam, PlayStation, backup.
+import { useState } from 'react'
+import type { State } from '../store'
+import { call, setSyncKey, syncKey } from '../store'
+
+declare const __BUILD__: string
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never')
+
+export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: { on: boolean; err: string; busy: boolean }; pull: () => Promise<void>; runImport: (src: 'steam' | 'psn') => Promise<string>; demo: boolean }) {
+  const [key, setKey] = useState('')
+  const [steamId, setSteamId] = useState(s.st.steamId ?? '')
+  const [steamKey, setSteamKey] = useState('')
+  const [npsso, setNpsso] = useState('')
+  const [msg, setMsg] = useState<Record<string, string>>({})
+  const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
+  const linked = !!syncKey()
+  const run = async (k: string, f: () => Promise<string | void>) => {
+    note(k, 'Working…')
+    try { note(k, (await f()) || 'Saved') } catch (e) { note(k, (e as Error).message) }
+  }
+
+  const backup = () => {
+    const blob = new Blob([JSON.stringify({ format: 'backlog', v: 1, items: s.items, snaps: s.snaps, st: s.st }, null, 1)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob); a.download = `backlog-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+  }
+
+  return (
+    <>
+      {demo && <p className="note">Demo mode: made-up data, nothing is saved.</p>}
+
+      <section className="card">
+        <h2>Sync</h2>
+        {linked ? (
+          <>
+            <p className="muted small">{sync.err ? `Problem: ${sync.err}` : 'This device is linked. Your library syncs between iPhone and Mac.'}</p>
+            <div className="btns">
+              <button className="pill soft" onClick={() => pull()}>Sync now</button>
+              <button className="pill ghost" onClick={() => { setSyncKey(''); location.reload() }}>Unlink this device</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted small">Paste your sync key to link this device. Without it, the library stays only here.</p>
+            <input type="password" autoComplete="off" placeholder="Sync key" value={key} onChange={(e) => setKey(e.target.value.trim())} aria-label="Sync key" />
+            <button className="pill" disabled={key.length < 16} onClick={() => { setSyncKey(key); location.reload() }}>Link</button>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Steam</h2>
+        <p className="muted small">Last import: {when(s.st.lastImport?.steam)}. Runs by itself every night.</p>
+        <label className="field"><span className="lab">Profile (custom URL name or SteamID64)</span>
+          <input value={steamId} placeholder="zenmich" onChange={(e) => setSteamId(e.target.value.trim())} />
+        </label>
+        <label className="field"><span className="lab">Steam Web API key {s.has.steamKey ? '(saved)' : ''}</span>
+          <input type="password" autoComplete="off" value={steamKey} placeholder={s.has.steamKey ? '••••••••' : '32 letters and digits'} onChange={(e) => setSteamKey(e.target.value.trim())} />
+        </label>
+        <div className="btns">
+          <button className="pill soft" disabled={!linked} onClick={() => run('steam', async () => {
+            await call('/api/state/settings', { st: { steamId } })
+            if (steamKey) { await call('/api/secret/steam', { key: steamKey }); setSteamKey('') }
+            await pull()
+          })}>Save</button>
+          <button className="pill" disabled={!linked || sync.busy || !s.has.steamKey} onClick={() => run('steam', () => runImport('steam'))}>Import now</button>
+        </div>
+        {msg.steam && <p className="small">{msg.steam}</p>}
+      </section>
+
+      <section className="card">
+        <h2>PlayStation</h2>
+        <p className="muted small">Last import: {when(s.st.lastImport?.psn)}. {s.has.psn ? 'Connected.' : 'Not connected.'} The NPSSO code works like a password: paste it only here, never in a chat. The server keeps only a renewable session, not the code.</p>
+        <label className="field"><span className="lab">NPSSO code</span>
+          <input type="password" autoComplete="off" value={npsso} placeholder="64 characters" onChange={(e) => setNpsso(e.target.value.trim())} />
+        </label>
+        <div className="btns">
+          <button className="pill soft" disabled={!linked || npsso.length < 30} onClick={() => run('psn', async () => { await call('/api/secret/psn', { npsso }); setNpsso(''); await pull(); return 'Connected' })}>Connect</button>
+          <button className="pill" disabled={!linked || sync.busy || !s.has.psn} onClick={() => run('psn', () => runImport('psn'))}>Import now</button>
+        </div>
+        {msg.psn && <p className="small">{msg.psn}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Backup</h2>
+        <p className="muted small">{Object.keys(s.items).length} titles, {s.snaps.length} daily snapshots.</p>
+        <button className="pill soft" onClick={backup}>Download backup (JSON)</button>
+      </section>
+
+      <p className="muted small center">Backlog · version {__BUILD__.slice(0, 16).replace('T', ' ')}</p>
+    </>
+  )
+}

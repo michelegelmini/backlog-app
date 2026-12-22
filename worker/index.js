@@ -1,0 +1,81 @@
+// Worker di Cloudflare: serve l'app (dist) e le rotte /api. Ogni notte importa Steam e PSN e salva l'istantanea delle ore.
+import { search } from './search.js'
+import { psnGames, refresh, tokensFromNpsso } from './psn.js'
+import { steamGames } from './steam.js'
+
+export { BacklogState } from './state.js'
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+const stub = (env) => env.STATE.get(env.STATE.idFromName('michele'))
+const err = (status, msg) => Response.json({ error: msg }, { status })
+
+async function authorized(request, env) {
+  const key = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!key || !env.SYNC_KEY_HASH) return false
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))) === env.SYNC_KEY_HASH
+}
+
+async function importSteam(s) {
+  const key = await s.secret('steamKey')
+  const st = (await s.getAll()).st
+  if (!key || !st.steamId) throw new Error('Steam: add the API key and your profile in Settings')
+  return s.applyImport(await steamGames(key, st.steamId), 'steam')
+}
+
+async function importPsn(s) {
+  const rt = await s.secret('psnRefresh')
+  if (!rt) throw new Error('PSN: paste the NPSSO code in Settings')
+  const tok = await refresh(rt)
+  if (!tok.accessToken) { await s.setSecret('psnRefresh', null); throw new Error('PSN: session expired, paste a new NPSSO code') }
+  if (tok.refreshToken) await s.setSecret('psnRefresh', tok.refreshToken)
+  return s.applyImport(await psnGames(tok.accessToken), 'psn')
+}
+
+async function api(request, env) {
+  const { pathname } = new URL(request.url)
+  if (!(await authorized(request, env))) return err(401, 'Wrong sync key')
+  const s = stub(env)
+  const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
+  try {
+    if (pathname === '/api/state' && request.method === 'GET') return Response.json(await s.getAll())
+    if (pathname === '/api/state/items' && request.method === 'POST') return Response.json({ saved: await s.putItems(body.items) })
+    if (pathname === '/api/state/settings' && request.method === 'POST') {
+      await s.putSettings({ steamId: body.st?.steamId, psnUser: body.st?.psnUser })
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/secret/steam' && request.method === 'POST') {
+      if (body.key && !/^[A-F0-9]{32}$/i.test(body.key)) return err(400, 'A Steam Web API key is 32 letters and digits')
+      await s.setSecret('steamKey', body.key || null)
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/secret/psn' && request.method === 'POST') {
+      if (!body.npsso) { await s.setSecret('psnRefresh', null); return Response.json({ ok: true }) }
+      const tok = await tokensFromNpsso(String(body.npsso).trim())
+      if (!tok.refreshToken) return err(400, 'PSN: NPSSO code not accepted')
+      await s.setSecret('psnRefresh', tok.refreshToken)
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
+    if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
+    if (pathname === '/api/search' && request.method === 'GET') return search(request)
+  } catch (e) {
+    return err(502, e.message ?? String(e))
+  }
+  return err(404, 'Not found')
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url)
+    if (pathname.startsWith('/api/')) return api(request, env)
+    return env.ASSETS.fetch(request)
+  },
+  // ogni notte: import (se configurati) e istantanea delle ore, anche se un import fallisce
+  async scheduled(_event, env) {
+    const s = stub(env)
+    for (const run of [importSteam, importPsn]) {
+      try { await run(s) } catch (e) { console.log('import:', e.message) }
+    }
+    await s.snapshot()
+  },
+}

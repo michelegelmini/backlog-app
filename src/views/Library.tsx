@@ -1,0 +1,105 @@
+// Libreria: in corso, coda "Up next", da smistare, poi la griglia filtrata.
+import { useMemo, useState } from 'react'
+import { neverOpened, normTitle, untriaged } from '../engine/merge'
+import type { Item, Kind, Platform } from '../engine/types'
+import { Cover, hours, Icon, playingWord, Seg, where } from '../ui'
+
+type KindF = 'all' | 'games' | 'watch'
+type Filter = 'backlog' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
+type Sort = 'title' | 'hours' | 'recent'
+const FILTERS: [Filter, string][] = [['backlog', 'Backlog'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['hidden', 'Hidden']]
+
+const kindOk = (k: KindF, kind: Kind) => k === 'all' || (k === 'games' ? kind === 'game' : kind !== 'game')
+
+export function Library({ items, open, triage }: { items: Record<string, Item>; open: (i: Item) => void; triage: () => void }) {
+  const [k, setK] = useState<KindF>('all')
+  const [f, setF] = useState<Filter>('backlog')
+  const [plat, setPlat] = useState<Platform | 'any'>('any')
+  const [sort, setSort] = useState<Sort>('title')
+  const [q, setQ] = useState('')
+  const all = useMemo(() => Object.values(items).filter((i) => kindOk(k, i.kind)), [items, k])
+
+  const playing = all.filter((i) => i.status === 'playing').sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? ''))
+  const queue = all.filter((i) => i.queue != null && ['backlog', 'wishlist'].includes(i.status)).sort((a, b) => a.queue! - b.queue!)
+  const toSort = all.filter(untriaged).length
+  const nq = normTitle(q)
+  const grid = all
+    .filter((i) => (f === 'never' ? neverOpened(i) : i.status === f))
+    .filter((i) => plat === 'any' || i.platform === plat)
+    .filter((i) => !nq || normTitle(i.title).includes(nq))
+    .sort((a, b) => (sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
+  const count = (x: Filter) => all.filter((i) => (x === 'never' ? neverOpened(i) : i.status === x)).length
+  const plats = [...new Set(all.map((i) => i.platform).filter(Boolean))] as Platform[]
+
+  return (
+    <>
+      <Seg label="Show" value={k} onChange={setK} options={[['all', 'All'], ['games', 'Games'], ['watch', 'Films & series']]} />
+
+      {toSort > 0 && (
+        <button className="banner" onClick={triage}>
+          <span><strong>{toSort} games to sort</strong><span className="muted small">Imported from Steam and PlayStation. Decide what you really want to play.</span></span>
+          <span className="pill">Start</span>
+        </button>
+      )}
+
+      {playing.length > 0 && (
+        <section>
+          <h2>{k === 'watch' ? 'Watching' : k === 'games' ? 'Playing' : 'In progress'}</h2>
+          <div className="shelf">
+            {playing.map((i) => (
+              <button key={i.id} className="tile" onClick={() => open(i)}>
+                <Cover i={i} size="l" />
+                <span className="t">{i.title}</span>
+                <span className="muted small">{where(i)}{i.minutes ? ' · ' + hours(i.minutes) : i.ep ? ` · ${i.ep.seen}/${i.ep.total ?? '?'} ep` : ''}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {queue.length > 0 && (
+        <section>
+          <h2>Up next</h2>
+          <ul className="rows">
+            {queue.map((i, n) => (
+              <li key={i.id}><button className="row" onClick={() => open(i)}>
+                <span className="num">{n + 1}</span><Cover i={i} size="s" />
+                <span className="grow"><span className="t">{i.title}</span><span className="muted small">{where(i)}{i.runtime ? ` · ${i.runtime} min` : ''}</span></span>
+              </button></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2>Library</h2>
+        <div className="chips" role="group" aria-label="Status">
+          {FILTERS.map(([v, l]) => { const c = count(v); return (v === f || c > 0) && <button key={v} className="chip" aria-pressed={v === f} onClick={() => setF(v)}>{l} <span className="c">{c}</span></button> })}
+        </div>
+        <div className="tools">
+          <label className="search">{Icon.search}<input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" /></label>
+          {plats.length > 1 && (
+            <select aria-label="Platform" value={plat} onChange={(e) => setPlat(e.target.value as Platform | 'any')}>
+              <option value="any">All platforms</option>
+              {plats.map((p) => <option key={p} value={p}>{p === 'steam' ? 'Steam' : p.toUpperCase()}</option>)}
+            </select>
+          )}
+          <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="title">A–Z</option><option value="hours">Most played</option><option value="recent">Recent</option>
+          </select>
+        </div>
+        {grid.length ? (
+          <div className="grid">
+            {grid.slice(0, 600).map((i) => (
+              <button key={i.id} className="tile" onClick={() => open(i)} aria-label={`${i.title}, ${where(i)}`}>
+                <Cover i={i} />
+                <span className="t">{i.title}</span>
+                <span className="muted small">{where(i)}{i.minutes ? ' · ' + hours(i.minutes) : ''}{i.status === 'playing' && !i.minutes ? ' · ' + playingWord(i) : ''}</span>
+              </button>
+            ))}
+          </div>
+        ) : <p className="muted pad">Nothing here yet.</p>}
+      </section>
+    </>
+  )
+}
