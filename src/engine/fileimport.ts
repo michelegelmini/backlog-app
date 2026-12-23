@@ -72,6 +72,7 @@ export function applyFile(items: Record<string, Item>, rows: FileRow[], t = Date
         ...(r.status ? { status: r.status, statusByUser: true } : {}),
         startedAt: old.startedAt ?? r.startedAt,
         finishedAt: old.finishedAt ?? r.finishedAt,
+        ...(!old.minutes && r.minutes ? { minutes: r.minutes } : {}),
         rating: old.rating ?? r.rating,
         notes: notes(old.notes),
         price: old.price ?? r.price,

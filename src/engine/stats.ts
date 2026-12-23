@@ -63,7 +63,7 @@ export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, yea
   if (stop <= y0) return { byMonth, byGame, total: 0 }
   const games = Object.values(items)
     .filter((i) => i.kind === 'game' && (inYear(i.finishedAt, year) || inYear(i.startedAt, year)))
-    .map((i) => ({ i, end: i.finishedAt && inYear(i.finishedAt, year) ? Date.parse(i.finishedAt) : stop }))
+    .map((i) => ({ i, end: i.finishedAt ? Date.parse(i.finishedAt) : stop }))
     .sort((a, b) => a.end - b.end)
   // espansioni senza ore proprie (es. GTA IV: The Lost and Damned): le loro ore stanno nel gioco base, che quindi dura fino all'ultima
   const ends = new Map<string, number>()
@@ -77,7 +77,7 @@ export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, yea
     const i = g.i
     let end = g.end
     const mins = [...snaps].sort((a, b) => a.date.localeCompare(b.date)).find((x) => x.minutes[i.id] != null)?.minutes[i.id] ?? i.minutes ?? 0
-    let start = i.startedAt && inYear(i.startedAt, year) ? Date.parse(i.startedAt) : prev
+    let start = i.startedAt ? Date.parse(i.startedAt) : prev
     if (end - start < 7 * DAY) start = Math.max(y0, end - 7 * DAY)
     if (i.finishedAt) prev = Math.max(prev, end)
     if (!mins) continue
@@ -85,8 +85,10 @@ export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, yea
     const days = Math.max(1, Math.round((end - start) / DAY))
     // più di 5 ore al giorno in media: sono le ore di tutta la vita (es. Factorio "iniziato" a dicembre), non si stimano
     if (mins / days > 300) continue
+    // giochi a cavallo di due anni: si contano solo i giorni dentro l'anno
     for (let t = start; t < end; t += DAY) {
       if (t >= stop) break
+      if (t < y0) continue
       const d = mins / days
       byMonth[new Date(t).getUTCMonth()] += d
       byGame[i.id] = (byGame[i.id] ?? 0) + d

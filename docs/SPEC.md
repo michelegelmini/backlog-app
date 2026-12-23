@@ -54,3 +54,4 @@
 - AVVISO SOLO MULTIPLAYER (23/12): giochi solo online (senza Single-player tra le categorie di Steam, o noti come tali) hanno un avviso arancione. Con campagna, storia o co-op narrativo (It Takes Two, Call of Duty) niente avviso.
 - Valutazione degli utenti nello smistamento e nella scheda: Steam (conteggi SteamSpy, etichette con le soglie dello Store) o PlayStation Store (stelle) per i giochi solo PlayStation.
 - Trailer: il primo del gioco su Steam (non l'ultimo, spesso di un'espansione); quando parte si vede intero, sopra i pulsanti.
+- Anni 2018–2022: date di inizio e fine ricavate dal diagramma del vecchio foglio (PDF "Day", barre per gioco), allineate con la colonna "Tot days"; ore del foglio per i giochi senza ore importate. Stima: un gioco a cavallo di due anni conta solo i giorni dentro l'anno.

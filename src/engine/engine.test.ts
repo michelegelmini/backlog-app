@@ -308,3 +308,13 @@ describe('avviso solo multiplayer', () => {
     expect(multiOnly({ title: 'Grand Theft Auto: San Andreas', modes: ['Family Sharing'] })).toBe(false)
   })
 })
+
+describe('stima: giochi a cavallo di due anni', () => {
+  it('conta solo i giorni dentro l\'anno', () => {
+    const items = { r: { id: 'r', kind: 'game' as const, title: 'RDR2', platform: 'ps4' as const, status: 'done' as const, addedAt: '2026-12-22', t: 0, minutes: 6000, startedAt: '2018-11-01', finishedAt: '2019-01-01' } }
+    const a = estimateYear([{ date: '2026-12-22', minutes: {} }], items, 2018), b = estimateYear([{ date: '2026-12-22', minutes: {} }], items, 2019)
+    expect(Math.abs(a.total - 6000)).toBeLessThan(5)
+    expect(b.total).toBe(0)
+    expect(a.byMonth[0]).toBe(0)
+  })
+})
