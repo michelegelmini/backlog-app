@@ -27,7 +27,7 @@ export interface Item {
   ep?: { seen: number; total?: number } // serie
   runtime?: number // minuti, film
   queue?: number // posizione nella coda "Up next" (più basso = prima)
-  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string; motnId?: string }
+  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string; motnId?: string; coverTried?: string; motnTried?: string }
   watch?: { at: string; opts: { service: string; name: string; type: string; link: string }[] } // dove vederlo (film e serie)
   byDevice?: { deck?: number } // Steam: minuti su Steam Deck (il resto è PC)
   score?: Score // voto per criteri (giochi): rating ne è il risultato

@@ -2,7 +2,8 @@
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
-import { watchCheck, watchOf } from './streaming.js'
+import { watchAutoLink, watchCheck, watchShow } from './streaming.js'
+import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
@@ -80,10 +81,33 @@ export class BacklogState extends DurableObject {
     if (!key) throw new Error('Streaming: paste the API key in Settings')
     const item = await this.ctx.storage.get('i:' + id)
     if (!item) throw new Error('Title not found')
-    const opts = motnId ? await watchOf(key, motnId) : null
-    const next = { ...item, ext: { ...item.ext, motnId: motnId || undefined }, watch: opts ? { at: today(), opts } : undefined, t: Date.now() }
+    const hit = motnId ? await watchShow(key, motnId) : null
+    const opts = hit?.opts
+    // la locandina del catalogo sostituisce quella mancante
+    const cover = item.cover?.startsWith('https://') ? item.cover : hit?.cover ?? item.cover
+    const next = { ...item, cover, ext: { ...item.ext, motnId: motnId || undefined }, watch: opts ? { at: today(), opts } : undefined, t: Date.now() }
     await this.ctx.storage.put('i:' + id, next)
     return next
+  }
+
+  // copertine mancanti, pochi titoli per volta
+  async covers(max, force) {
+    const { patch, left } = await fillCovers(await this.items(), await this.secret('motnKey'), max, force)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { done: Object.values(patch).filter((v) => v.cover).length, tried: Object.keys(patch).length, left }
+  }
+
+  // collega da soli al catalogo i film e le serie da vedere aggiunti di recente
+  async watchAuto(max) {
+    const key = await this.secret('motnKey')
+    if (!key) return { linked: 0 }
+    const patch = await watchAutoLink(key, await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { linked: Object.values(patch).filter((v) => v.watch).length, tried: Object.keys(patch).length }
   }
 
   // ricontrolla dove si vedono i titoli da vedere; i nuovi arrivi sui servizi di Michele diventano avvisi
@@ -97,7 +121,7 @@ export class BacklogState extends DurableObject {
     await this.putItems(patch)
     if (alerts.length) {
       await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
-      for (const a of alerts) await this.notify({ title: `${a.title} is now on ${a.service}`, body: 'From your watchlist. Tap to open it.', link: a.link }).catch(() => {})
+      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
     }
     return { checked: Object.keys(patch).length, alerts }
   }

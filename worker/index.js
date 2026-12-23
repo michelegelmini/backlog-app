@@ -111,6 +111,8 @@ async function route(request, env, ctx) {
     }
     if (pathname === '/api/alerts/clear' && request.method === 'POST') { await s.clearAlerts(); return Response.json({ ok: true }) }
     if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
+    if (pathname === '/api/covers' && request.method === 'POST') return Response.json(await s.covers(10, !!body.force))
+    if (pathname === '/api/watch/auto' && request.method === 'POST') return Response.json(await s.watchAuto(10))
   } catch (e) {
     return err(502, e.message ?? String(e))
   }
@@ -130,6 +132,8 @@ export default {
       try { await run(s) } catch (e) { console.log('import:', e.message) }
     }
     try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
+    try { await s.watchAuto(10) } catch (e) { console.log('watch auto:', e.message) }
+    try { await s.covers(10) } catch (e) { console.log('covers:', e.message) }
     try { await s.watchCheck(25) } catch (e) { console.log('watch:', e.message) }
     await s.snapshot()
   },

@@ -205,7 +205,7 @@ describe('voto per criteri', () => {
   })
 })
 
-import { newArrivals, onMyServices, optsOf } from './watch'
+import { newArrivals, onMyServices, optsOf, pickHit, streamable } from './watch'
 
 describe('dove vederlo', () => {
   const show = { id: '82', title: 'Train Dreams', showType: 'movie', streamingOptions: { it: [
@@ -217,13 +217,27 @@ describe('dove vederlo', () => {
   it('legge le opzioni: niente doppioni, solo link https, abbonamenti prima', () => {
     expect(optsOf(show).map((o) => o.service + ':' + o.type)).toEqual(['netflix:subscription', 'apple:rent'])
   })
-  it('avviso solo quando arriva su un mio servizio e prima non c\'era', () => {
+  it('avviso quando arriva in streaming in abbonamento (qualsiasi servizio), mai per noleggio o acquisto', () => {
     const base = { id: 'film-1', kind: 'film' as const, title: 'Train Dreams', status: 'backlog' as const, addedAt: '', t: 0 }
     const opts = optsOf(show)
+    const rentOnly = opts.filter((o) => o.type === 'rent')
     expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['netflix'], '2026-12-23')).toHaveLength(1)
-    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['disney'], '2026-12-23')).toHaveLength(0)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['disney'], '2026-12-23')).toHaveLength(1)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, rentOnly, ['apple'], '2026-12-23')).toHaveLength(0)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: rentOnly } }, opts, [], '2026-12-23')).toHaveLength(1)
+    expect(streamable([{ service: 'now', name: 'NOW', type: 'addon', link: 'https://x' }])).toHaveLength(1)
     expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts } }, opts, ['netflix'], '2026-12-23')).toHaveLength(0)
     expect(newArrivals(base, opts, ['netflix'], '2026-12-23')).toHaveLength(0)
     expect(onMyServices(opts, ['apple'])).toHaveLength(0)
+  })
+})
+
+describe('collegamento automatico al catalogo', () => {
+  const h = (motnId: string, title: string, year: number, n: number) => ({ motnId, kind: 'film' as const, title, year, opts: Array.from({ length: n }, (_, k) => ({ service: 's' + k, name: 'S', type: 'rent', link: 'https://x' })) })
+  it('stesso titolo e anno; due schede uguali: quella con più opzioni', () => {
+    expect(pickHit([h('a', 'Taxi Driver', 1976, 0), h('b', 'Taxi Driver', 1976, 2)], 'Taxi Driver', 1976)?.motnId).toBe('b')
+    expect(pickHit([h('a', 'Taxi Driver 2', 1976, 2)], 'Taxi Driver', 1976)).toBeNull()
+    expect(pickHit([h('a', 'Sinners', 2007, 2)], 'Sinners', 2025)).toBeNull()
+    expect(pickHit([h('a', 'Breakfast at Tiffany’s', 1961, 1)], "Breakfast at Tiffany's", 1961)?.motnId).toBe('a')
   })
 })

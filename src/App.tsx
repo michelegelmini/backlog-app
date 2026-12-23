@@ -1,7 +1,7 @@
 // Backlog: giochi, film e serie in un'unica libreria.
 import { useEffect, useMemo, useState } from 'react'
 import type { Item } from './engine/types'
-import { call, setSyncKey, useBacklog } from './store'
+import { call, isDemo, setSyncKey, useBacklog } from './store'
 import { Icon } from './ui'
 import { isNative, nativePushEnable } from './native'
 import { AddSheet } from './views/AddSheet'
@@ -11,9 +11,10 @@ import { Settings } from './views/Settings'
 import { Stats } from './views/Stats'
 import { Triage } from './views/Triage'
 import { Wrap } from './views/Wrap'
+import { Wishlist } from './views/Wishlist'
 
-type Tab = 'library' | 'stats' | 'wrap' | 'settings'
-const TABS: [Tab, string, keyof typeof Icon][] = [['library', 'Library', 'lib'], ['stats', 'Stats', 'stats'], ['wrap', 'Wrap', 'wrap'], ['settings', 'Settings', 'gear']]
+type Tab = 'library' | 'wishlist' | 'stats' | 'wrap' | 'settings'
+const TABS: [Tab, string, keyof typeof Icon][] = [['library', 'Library', 'lib'], ['wishlist', 'Wishlist', 'heart'], ['stats', 'Stats', 'stats'], ['wrap', 'Wrap', 'wrap'], ['settings', 'Settings', 'gear']]
 
 // link di collegamento: /#sync=CHIAVE salva la chiave su questo dispositivo e la toglie dall'indirizzo
 const hashKey = /^#sync=([A-Za-z0-9]{16,64})$/.exec(location.hash)?.[1]
@@ -44,7 +45,7 @@ export default function App() {
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
   }, [])
-  const title = { library: 'Backlog', stats: 'Stats', wrap: 'Wrap', settings: 'Settings' }[tab]
+  const title = { library: 'Backlog', wishlist: 'Wishlist', stats: 'Stats', wrap: 'Wrap', settings: 'Settings' }[tab]
 
   return (
     <>
@@ -61,6 +62,7 @@ export default function App() {
             <button className="pill" onClick={() => setTab('settings')}>Open Settings</button>
           </div>
         ))}
+        {tab === 'wishlist' && <Wishlist items={items} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} />}
         {tab === 'stats' && <Stats items={items} snaps={s.snaps} />}
         {tab === 'wrap' && <Wrap items={items} snaps={s.snaps} />}
         {tab === 'settings' && <Settings s={s} sync={sync} pull={pull} runImport={runImport} save={save} demo={demo} />}
@@ -73,7 +75,11 @@ export default function App() {
       </nav>
 
       {open && <ItemSheet key={open.id} item={open} all={Object.values(items)} save={(i: Item) => save(i)} remove={(i) => save({ ...i, deleted: true })} onClose={() => setOpenId(null)} />}
-      {adding && <AddSheet items={s.items} save={(i) => save(i)} onClose={() => setAdding(false)} />}
+      {adding && <AddSheet items={s.items} save={(i) => {
+        save(i)
+        // film e serie: collegamento automatico al catalogo dello streaming (e locandina), poi si rilegge
+        if (i.kind !== 'game' && !isDemo()) setTimeout(() => { call('/api/watch/auto', {}).then(pull).catch(() => {}) }, 2500)
+      }} onClose={() => setAdding(false)} />}
       {triage && <Triage items={items} save={(i) => save(i)} onClose={() => setTriage(false)} />}
     </>
   )

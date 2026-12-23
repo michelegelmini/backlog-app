@@ -1,7 +1,7 @@
 // Dove vedere un film o una serie: link diretti ai servizi (Streaming Availability), collegamento al titolo giusto.
 import { useState } from 'react'
 import type { Item } from '../engine/types'
-import { onMyServices, type WatchHit } from '../engine/watch'
+import { streamable, type WatchHit } from '../engine/watch'
 import { call, isDemo } from '../store'
 
 const TYPE: Record<string, string> = { subscription: 'Included', free: 'Free', addon: 'Add-on', rent: 'Rent', buy: 'Buy' }
@@ -11,7 +11,7 @@ export function WhereToWatch({ item, onLinked }: { item: Item; onLinked: (i: Ite
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const opts = item.watch?.opts ?? []
-  const mine = new Set(onMyServices(opts, []).map((o) => o.service))
+  const mine = new Set(streamable(opts).map((o) => o.service + o.type))
 
   const find = async () => {
     setBusy(true); setMsg('')
@@ -22,7 +22,7 @@ export function WhereToWatch({ item, onLinked }: { item: Item; onLinked: (i: Ite
     setBusy(true); setMsg('')
     try {
       const n = await call<Item>('/api/watch/link', { id: item.id, motnId })
-      onLinked({ ...item, ext: n.ext, watch: n.watch, cover: item.cover ?? hits?.find((h) => h.motnId === motnId)?.cover })
+      onLinked({ ...item, ext: n.ext, watch: n.watch, cover: n.cover ?? item.cover })
       setHits(null)
     } catch (e) { setMsg((e as Error).message) }
     setBusy(false)
@@ -38,11 +38,11 @@ export function WhereToWatch({ item, onLinked }: { item: Item; onLinked: (i: Ite
               {opts.map((o) => (
                 <li key={o.service + o.type}><a className="row" href={o.link} target="_blank" rel="noopener noreferrer">
                   <span className="grow"><span className="t">{o.name}</span><span className="muted small">{TYPE[o.type] ?? o.type}</span></span>
-                  {mine.has(o.service) && <span className="pill soft">Open</span>}
+                  {mine.has(o.service + o.type) && <span className="pill soft">Stream</span>}
                 </a></li>
               ))}
             </ul>
-          ) : <p className="muted small">Not on any service in Italy right now. You will get an alert when it arrives.</p>}
+          ) : <p className="muted small">Not on any service in Italy right now. You will get a notification when it starts streaming.</p>}
           <p className="muted small">Checked {item.watch?.at ?? 'never'}. <button className="textbtn small" disabled={busy} onClick={find}>Wrong title?</button></p>
         </>
       ) : (

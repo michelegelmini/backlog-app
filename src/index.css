@@ -139,3 +139,11 @@ ul.rows{list-style:none;margin:0;padding:0}
 .crit .lv{font-weight:600}.score{font-size:34px;font-weight:800;line-height:1}
 .devices{display:flex;gap:12px;flex-wrap:wrap}
 .crit input.unset{opacity:.35}
+
+/* wishlist: riga con locandina e servizi (link diretti) */
+.wrow{display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--line)}
+.wmain{display:flex;gap:12px;align-items:center;flex:1;text-align:left;padding:8px 0}
+.wmain .grow{display:flex;flex-direction:column}
+.wopts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.wopts .chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);white-space:nowrap}
+.wopts .chip.mine{background:var(--acc);color:#fff}

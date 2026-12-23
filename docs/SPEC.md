@@ -37,3 +37,8 @@
 - Import da file JSON (Settings): aggiorna i titoli già presenti (stesso tipo e titolo, anche con nomi alternativi `aka`), crea gli altri; rifarlo non crea doppioni. Il file con i dati di Michele sta fuori dal repository.
 - Film e serie: "Where to watch" con link diretti da Streaming Availability (Movie of the Night, chiave gratuita in Settings, paese IT). Michele sceglie i suoi abbonamenti; ogni notte si ricontrollano i titoli da vedere collegati e i nuovi arrivi sui suoi servizi diventano avvisi (banner in libreria; canale di notifica da decidere con lui).
 - Notifiche (scelta di Michele 23/12): notifiche Apple dell'app vera (APNs), non notifiche web né Todoist. Chiave .p8 + Key ID + Team ID incollati in Settings (salvati come segreto, mai restituiti); i dispositivi si registrano dall'app ("Turn on for this device"). Le build col cavo usano i server di prova di Apple (sandbox), TestFlight/App Store quelli veri: l'app lo legge dal suo profilo.
+
+## Regole di Michele del 23/12
+- Ogni titolo deve avere un'immagine: mai l'iniziale su sfondo neutro. Film e serie: locandina (catalogo streaming, Apple TV, Wikipedia); giochi: Steam o Wikipedia. Va bene qualsiasi locandina, purché del film giusto. Ricerca automatica ogni notte e col pulsante Settings → Covers.
+- Streaming: si segnala solo quando un titolo è in streaming in Italia con un abbonamento (incluso, gratis o canale aggiuntivo), su qualsiasi servizio. Noleggio e acquisto non si segnalano. I suoi abbonamenti servono solo a metterli per primi.
+- Film e serie da vedere si collegano da soli al catalogo (stesso titolo, anno ±1; tra schede uguali quella con più opzioni). Pagina Wishlist: Streaming now, Rent or buy only, Not available in Italy, Not checked yet; poi i giochi in wishlist.

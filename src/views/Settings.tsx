@@ -157,6 +157,22 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
       </section>
 
       <section className="card">
+        <h2>Covers</h2>
+        <p className="muted small">{Object.values(s.items).filter((i) => !i.deleted && !/^https:/.test(i.cover ?? '')).length} titles without a cover. Posters come from the streaming catalog, Apple TV and Wikipedia; game covers from Steam and Wikipedia (also every night).</p>
+        <button className="pill soft" disabled={!linked} onClick={() => run('covers', async () => {
+          let done = 0
+          for (let k = 0; k < 40; k++) {
+            const r = await call<{ done: number; tried: number; left: number }>('/api/covers', { force: k === 0 })
+            done += r.done
+            note('covers', `Working… ${done} found, ${r.left} left`)
+            if (!r.left || !r.tried) break
+          }
+          await pull(); return `${done} covers found.`
+        })}>Find missing covers</button>
+        {msg.covers && <p className="small">{msg.covers}</p>}
+      </section>
+
+      <section className="card">
         <h2>Genres</h2>
         <p className="muted small">{Object.values(s.items).filter((i) => i.kind === 'game' && i.genres?.length).length} games have genres. They come from the Steam Store, a few at a time (also every night). PlayStation games use the same game on Steam.</p>
         <button className="pill soft" disabled={!linked} onClick={() => run('genres', async () => {

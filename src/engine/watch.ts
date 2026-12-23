@@ -32,18 +32,30 @@ export function hitOf(show: any, country = 'it'): WatchHit | null {
   }
 }
 
-/** Visibile con gli abbonamenti scelti da Michele (o gratis). Senza servizi scelti, vale qualsiasi abbonamento */
-export const onMyServices = (opts: WatchOpt[] = [], mine: string[] = []) =>
-  opts.filter((o) => (o.type === 'subscription' || o.type === 'free') && (!mine.length || mine.includes(o.service) || o.type === 'free'))
+// REGOLA di Michele (23/12): conta solo lo streaming in Italia con un abbonamento (incluso, gratis o canale aggiuntivo),
+// su qualsiasi servizio. Noleggio e acquisto non si segnalano mai. I suoi abbonamenti servono solo a metterli per primi.
+export const STREAM_TYPES = ['subscription', 'free', 'addon']
+export const streamable = (opts: WatchOpt[] = [], mine: string[] = []) =>
+  opts.filter((o) => STREAM_TYPES.includes(o.type))
+    .sort((a, b) => Number(mine.includes(b.service)) - Number(mine.includes(a.service)) || STREAM_TYPES.indexOf(a.type) - STREAM_TYPES.indexOf(b.type))
+/** Solo quelli nei servizi scelti da Michele (per l'etichetta "yours") */
+export const onMyServices = (opts: WatchOpt[] = [], mine: string[] = []) => streamable(opts, mine).filter((o) => o.type === 'free' || mine.includes(o.service))
+
+/** Scelta automatica nel catalogo: stesso titolo (o titolo che inizia uguale) e anno ±1; a parità, quello con più opzioni */
+export function pickHit(hits: WatchHit[], title: string, year?: number, kind?: string): WatchHit | null {
+  const n = norm(title)
+  const ok = hits.filter((h) => (!kind || h.kind === kind) && norm(h.title) === n && (!year || !h.year || Math.abs(h.year - year) <= 1))
+  return ok.sort((a, b) => streamable(b.opts).length - streamable(a.opts).length || b.opts.length - a.opts.length || Number(!!b.cover) - Number(!!a.cover))[0] ?? null
+}
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim()
 
 export interface Alert { id: string; title: string; service: string; link: string; at: string }
 
-/** Avvisi: titoli che prima non si potevano vedere coi propri servizi e ora sì */
+/** Avvisi: titoli che prima non erano in streaming in abbonamento in Italia e ora sì (qualsiasi servizio) */
 export function newArrivals(before: Item, opts: WatchOpt[], mine: string[], at: string): Alert[] {
-  const had = new Set(onMyServices(before.watch?.opts, mine).map((o) => o.service))
-  if (before.watch && had.size) return [] // era già visibile: niente avviso
   if (!before.watch) return [] // primo controllo: si salva e basta
-  return onMyServices(opts, mine).slice(0, 1).map((o) => ({ id: before.id, title: before.title, service: o.name, link: o.link, at }))
+  if (streamable(before.watch.opts).length) return [] // era già in streaming: niente avviso
+  return streamable(opts, mine).slice(0, 1).map((o) => ({ id: before.id, title: before.title, service: o.name, link: o.link, at }))
 }
 
 export const SERVICES: [string, string][] = [['netflix', 'Netflix'], ['disney', 'Disney+'], ['prime', 'Prime Video'], ['apple', 'Apple TV'], ['paramount', 'Paramount+'], ['now', 'NOW'], ['mubi', 'MUBI']]
