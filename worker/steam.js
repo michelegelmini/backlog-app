@@ -27,5 +27,7 @@ export async function steamGames(key, idOrVanity) {
     lastPlayed: day(g.rtime_last_played),
     cover: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.appid}/library_600x900.jpg`,
     ext: { steamAppId: g.appid },
+    // Steam separa il tempo su Deck; il resto (Windows, Mac, Linux) è PC
+    ...(g.playtime_deck_forever ? { byDevice: { deck: g.playtime_deck_forever } } : {}),
   }))
 }

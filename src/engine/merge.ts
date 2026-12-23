@@ -9,6 +9,7 @@ export interface Imported {
   lastPlayed?: string
   cover?: string
   ext: Item['ext']
+  byDevice?: Item['byDevice']
 }
 
 export const today = (d = new Date()) => {
@@ -37,12 +38,12 @@ export function mergeImport(items: Record<string, Item>, imported: Imported[], n
       const status = guessStatus(g, now)
       changed[g.id] = {
         id: g.id, kind: 'game', title: g.title, platform: g.platform, status, minutes: g.minutes,
-        lastPlayed: g.lastPlayed, cover: g.cover, ext: g.ext, addedAt: now,
+        lastPlayed: g.lastPlayed, cover: g.cover, ext: g.ext, addedAt: now, ...(g.byDevice ? { byDevice: g.byDevice } : {}),
         ...(status === 'playing' ? { startedAt: g.lastPlayed } : {}), t,
       }
       continue
     }
-    const next: Item = { ...old, minutes: Math.max(old.minutes ?? 0, g.minutes), lastPlayed: g.lastPlayed ?? old.lastPlayed, cover: old.cover ?? g.cover, ext: { ...g.ext, ...old.ext } }
+    const next: Item = { ...old, minutes: Math.max(old.minutes ?? 0, g.minutes), lastPlayed: g.lastPlayed ?? old.lastPlayed, cover: old.cover ?? g.cover, ext: { ...g.ext, ...old.ext }, ...(g.byDevice ? { byDevice: g.byDevice } : {}) }
     // un gioco nel backlog che ricomincia a crescere diventa "in corso", se lo stato non l'ha scelto Michele
     if (!old.statusByUser && old.status === 'backlog' && next.minutes! > (old.minutes ?? 0)) {
       next.status = 'playing'
@@ -50,7 +51,7 @@ export function mergeImport(items: Record<string, Item>, imported: Imported[], n
     }
     // un titolo che l'import manda di nuovo torna in libreria (es. tolto per errore come doppione o come app)
     if (next.deleted) delete next.deleted
-    if (next.deleted !== old.deleted || next.minutes !== old.minutes || next.lastPlayed !== old.lastPlayed || next.status !== old.status || next.cover !== old.cover) {
+    if (next.deleted !== old.deleted || next.byDevice?.deck !== old.byDevice?.deck || next.minutes !== old.minutes || next.lastPlayed !== old.lastPlayed || next.status !== old.status || next.cover !== old.cover) {
       changed[g.id] = { ...next, t }
     }
   }
@@ -59,7 +60,12 @@ export function mergeImport(items: Record<string, Item>, imported: Imported[], n
 
 export function snapshotOf(items: Record<string, Item>, date = today()): Snapshot {
   const minutes: Record<string, number> = {}
-  for (const i of Object.values(items)) if (i.kind === 'game' && i.minutes) minutes[i.id] = i.minutes
+  for (const i of Object.values(items)) {
+    if (i.kind !== 'game' || i.deleted) continue
+    if (i.minutes) minutes[i.id] = i.minutes
+    // minuti su Steam Deck: chiave a parte, per dividere le ore dell'anno tra Deck e PC
+    if (i.byDevice?.deck) minutes[i.id + '#deck'] = i.byDevice.deck
+  }
   return { date, minutes }
 }
 

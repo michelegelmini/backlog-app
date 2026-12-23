@@ -26,3 +26,12 @@
 - PSN: le app multimediali (YouTube, Netflix, Spotify, Disney+, ecc.) non sono giochi e non si importano.
 - PSN: PS4/PS5 si riconosce dal codice del titolo (CUSA = PS4, PPSA = PS5).
 - PSN (23/12, dai dati veri: 110 voci per ~62 giochi): i doppioni si uniscono prima per codice del titolo (CUSA…/PPSA…), poi per titolo (anche "It Takes Two PS4™ e PS5™" = "It Takes Two"). Titoli mostrati senza ™ ® e senza "(PlayStation®5)". Via anche i contenuti extra (es. "Contenuti extra", colonne sonore, temi). Ogni import PSN manda tutta la libreria: un titolo psn- che non arriva più si toglie, salvo quelli a cui Michele ha dato uno stato.
+
+## Generi, piattaforme, voti (23/12, richieste di Michele)
+- Colori per famiglia di piattaforma: PC/Steam verde (stile Xbox), PlayStation blu, Nintendo rosso.
+- Generi dallo Steam Store (anche per i giochi PS, cercando lo stesso titolo su Steam); filtro per genere in libreria e ore per genere nelle statistiche.
+- Steam: ore su Steam Deck separate da quelle su PC (`playtime_deck_forever`), anche per anno (istantanee con chiave `<id>#deck`).
+- Nintendo per ora a mano (pochi giochi); niente API ufficiale.
+- Voto dei giochi: qualità 0–10 da 5 criteri (Gameplay, Storia, Mondo/atmosfera, Audio, Tecnica) da 1 a 5 con mezzi punti, pesati per tipo di gioco; correzione a pelle al massimo ±0,5 con nota. Il prezzo NON entra nel voto: ore per € solo come informazione. Etichette: Storia finita, Lo rigiocherei, Lo consiglierei. I voti dei vecchi fogli non sono definitivi: vanno nelle note.
+- Film: voto unico 1–10.
+- Import da file JSON (Settings): aggiorna i titoli già presenti (stesso tipo e titolo, anche con nomi alternativi `aka`), crea gli altri; rifarlo non crea doppioni. Il file con i dati di Michele sta fuori dal repository.

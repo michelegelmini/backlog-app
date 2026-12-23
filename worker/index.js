@@ -73,6 +73,7 @@ async function route(request, env) {
     if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
+    if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
   } catch (e) {
     return err(502, e.message ?? String(e))
   }
@@ -91,6 +92,7 @@ export default {
     for (const run of [importSteam, importPsn]) {
       try { await run(s) } catch (e) { console.log('import:', e.message) }
     }
+    try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
     await s.snapshot()
   },
 }

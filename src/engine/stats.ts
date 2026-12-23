@@ -5,6 +5,8 @@ export interface YearPlay {
   byMonth: number[] // 12 valori, minuti
   byGame: Record<string, number> // id → minuti nell'anno
   byPlatform: Partial<Record<Platform, number>>
+  deck: number // minuti su Steam Deck (dentro byPlatform.steam)
+  byGenre: Record<string, number>
   firstDay?: string // prima istantanea usata (i dati partono da qui)
 }
 
@@ -13,6 +15,8 @@ export function playInYear(snaps: Snapshot[], items: Record<string, Item>, year:
   const byMonth = Array(12).fill(0) as number[]
   const byGame: Record<string, number> = {}
   const byPlatform: YearPlay['byPlatform'] = {}
+  const byGenre: Record<string, number> = {}
+  let deck = 0
   let firstDay: string | undefined
   for (let k = 1; k < s.length; k++) {
     const b = s[k]
@@ -23,13 +27,15 @@ export function playInYear(snaps: Snapshot[], items: Record<string, Item>, year:
     for (const [id, m] of Object.entries(b.minutes)) {
       const d = m - (a.minutes[id] ?? 0)
       if (d <= 0) continue
+      if (id.endsWith('#deck')) { deck += d; continue }
       byMonth[month] += d
       byGame[id] = (byGame[id] ?? 0) + d
       const p = items[id]?.platform ?? 'other'
       byPlatform[p] = (byPlatform[p] ?? 0) + d
+      for (const g of items[id]?.genres?.slice(0, 2) ?? []) byGenre[g] = (byGenre[g] ?? 0) + d
     }
   }
-  return { byMonth, byGame, byPlatform, firstDay }
+  return { byMonth, byGame, byPlatform, deck: Math.min(deck, byPlatform.steam ?? 0), byGenre, firstDay }
 }
 
 const inYear = (d: string | undefined, y: number) => !!d && d.startsWith(String(y))
@@ -103,3 +109,8 @@ export function wrap(items: Record<string, Item>, snaps: Snapshot[], year: numbe
   if (watched) slides.push({ kicker: 'On screen', big: String(watched), title: 'films and series', body: `${n(s.finished.films, 'film')} and ${s.finished.series} series finished in ${year}.` })
   return slides
 }
+
+// famiglie di piattaforme, con il loro colore nell'app: PC verde, PlayStation blu, Nintendo rosso
+export type Family = 'pc' | 'playstation' | 'nintendo' | 'other'
+export const family = (p?: Platform): Family => (p === 'steam' || p === 'pc' ? 'pc' : p === 'ps4' || p === 'ps5' ? 'playstation' : p === 'switch' ? 'nintendo' : 'other')
+export const FAMILY_NAME: Record<Family, string> = { pc: 'PC', playstation: 'PlayStation', nintendo: 'Nintendo', other: 'Other' }

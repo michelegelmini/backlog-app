@@ -55,7 +55,7 @@ export default function App() {
         ))}
         {tab === 'stats' && <Stats items={items} snaps={s.snaps} />}
         {tab === 'wrap' && <Wrap items={items} snaps={s.snaps} />}
-        {tab === 'settings' && <Settings s={s} sync={sync} pull={pull} runImport={runImport} demo={demo} />}
+        {tab === 'settings' && <Settings s={s} sync={sync} pull={pull} runImport={runImport} save={save} demo={demo} />}
       </main>
 
       <nav className="tabbar">

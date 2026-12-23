@@ -1,8 +1,11 @@
 // Scheda di un titolo: stato, coda, voto, date, episodi, note.
 import { useState } from 'react'
 import { today } from '../engine/merge'
-import type { Item, Status } from '../engine/types'
-import { Cover, hours, Sheet, STATUS, where } from '../ui'
+import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
+import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
+import { Cover, fam, hours, Sheet, STATUS, where } from '../ui'
+
+const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
 const ORDER: Status[] = ['backlog', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
 
@@ -23,6 +26,11 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
     const max = Math.max(0, ...all.map((x) => x.queue ?? 0))
     set({ queue: max + 1, ...(i.status === 'backlog' || i.status === 'wishlist' ? {} : { status: 'backlog' }), statusByUser: true })
   }
+  const sc: Score = i.score ?? { type: guessType(i.genres), v: {} }
+  const setScore = (p: Partial<Score>) => { const score = { ...sc, ...p }; set({ score, rating: computeRating(score) }) }
+  const setCrit = (k: Criterion, v: number | undefined) => setScore({ v: { ...sc.v, [k]: v } })
+  const toggleTag = (t: Tag) => set({ tags: i.tags?.includes(t) ? i.tags.filter((x) => x !== t) : [...(i.tags ?? []), t] })
+  const value = hoursPerEuro(i)
   const word = (s: Status) => (s === 'playing' ? (i.kind === 'game' ? 'Playing' : 'Watching') : STATUS[s])
 
   return (
@@ -31,7 +39,9 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         <Cover i={i} size="l" />
         <div>
           <h3>{i.title}</h3>
-          <p className="muted">{where(i)}{i.year ? ` · ${i.year}` : ''}{i.minutes ? ` · ${hours(i.minutes)} played` : i.kind === 'game' ? ' · never opened' : ''}</p>
+          <p className="muted"><span className={`pbadge ${fam(i)}`}>{where(i)}</span>{i.year ? ` · ${i.year}` : ''}{i.minutes ? ` · ${hours(i.minutes)} played` : i.kind === 'game' ? ' · never opened' : ''}</p>
+          {i.byDevice?.deck ? <p className="muted small">Steam Deck {hours(i.byDevice.deck)} · PC {hours(Math.max(0, (i.minutes ?? 0) - i.byDevice.deck)) || '0 min'}</p> : null}
+          {i.genres?.length ? <p className="muted small">{i.genres.join(' · ')}</p> : null}
           {i.lastPlayed && <p className="muted small">Last played {i.lastPlayed}</p>}
           {i.ext?.psPlus && <p className="muted small">Claimed with PlayStation Plus</p>}
         </div>
@@ -46,7 +56,37 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
 
       <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>
 
-      {(i.status === 'done' || i.status === 'dropped' || i.rating) && (
+      {i.kind === 'game' && (i.status === 'done' || i.status === 'playing' || i.score || i.rating != null) && (
+        <div className="field">
+          <span className="lab">Rating</span>
+          <div className="top" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className="score">{i.rating != null ? i.rating.toFixed(1) : '–'}</span>
+            <select aria-label="Type of game" value={sc.type} onChange={(e) => setScore({ type: e.target.value as GameType })}>
+              {TYPES.map((t) => <option key={t.k} value={t.k}>{t.name}</option>)}
+            </select>
+          </div>
+          {CRITERIA.map(({ k, name, hint }) => {
+            const v = sc.v[k], w = WEIGHTS[sc.type][k]
+            if (!w) return null
+            const like = v != null ? anchors(all, k, v, i.id) : []
+            return (
+              <div key={k} className="crit">
+                <div className="top"><span><b>{name}</b> <span className="muted small">{w}%</span></span><span className="lv">{v != null ? `${v} · ${LEVELS[Math.round(v)]}` : <span className="muted small">not rated</span>}</span></div>
+                <input type="range" className={v == null ? 'unset' : ''} min={1} max={5} step={0.5} value={v ?? 3} aria-label={name} onChange={(e) => setCrit(k, Number(e.target.value))} onClick={(e) => v == null && setCrit(k, Number((e.target as HTMLInputElement).value))} />
+                <span className="muted small">{like.length ? `Same as ${like.join(', ')}` : hint}{v != null && <> · <button className="textbtn small" onClick={() => setCrit(k, undefined)}>Clear</button></>}</span>
+              </div>
+            )
+          })}
+          <div className="crit">
+            <div className="top"><b>Gut feeling</b><span className="lv">{(sc.gut ?? 0) > 0 ? '+' : ''}{(sc.gut ?? 0).toFixed(1)}</span></div>
+            <input type="range" min={-0.5} max={0.5} step={0.1} value={sc.gut ?? 0} aria-label="Gut feeling" onChange={(e) => setScore({ gut: Math.round(Number(e.target.value) * 10) / 10 || undefined })} />
+            {!!sc.gut && <input placeholder="Why? (required)" value={sc.gutNote ?? ''} onChange={(e) => setI({ ...i, score: { ...sc, gutNote: e.target.value } })} onBlur={() => save(i)} />}
+          </div>
+          <div className="chips">{TAGS.map(([t, l]) => <button key={t} className="chip" aria-pressed={!!i.tags?.includes(t)} onClick={() => toggleTag(t)}>{l}</button>)}</div>
+        </div>
+      )}
+
+      {i.kind !== 'game' && (i.status === 'done' || i.status === 'dropped' || i.rating != null) && (
         <div className="field">
           <span className="lab">Rating</span>
           <div className="stars" role="group" aria-label="Rating out of 10">
@@ -74,6 +114,20 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
       {i.kind === 'game' && !i.ext?.steamAppId && !i.ext?.psnTitleId && (
         <label className="field"><span className="lab">Hours played</span>
           <input type="number" inputMode="decimal" min="0" value={i.minutes ? Math.round(i.minutes / 6) / 10 : ''} onChange={(e) => set({ minutes: Math.round(Number(e.target.value || 0) * 60) })} />
+        </label>
+      )}
+
+      {i.kind === 'game' && (
+        <div className="two">
+          <label className="field"><span className="lab">Price paid (€)</span>
+            <input type="number" inputMode="decimal" min="0" step="0.01" value={i.price ?? ''} onChange={(e) => set({ price: e.target.value === '' ? undefined : Number(e.target.value) })} />
+          </label>
+          <div className="field"><span className="lab">Value</span><span className="muted">{value != null ? `${value} h per €` : 'Add the price'}</span></div>
+        </div>
+      )}
+      {i.kind === 'game' && (
+        <label className="field"><span className="lab">Genres</span>
+          <input placeholder="Action, RPG…" defaultValue={(i.genres ?? []).join(', ')} onBlur={(e) => set({ genres: e.target.value.split(',').map((g) => g.trim()).filter(Boolean) })} />
         </label>
       )}
 

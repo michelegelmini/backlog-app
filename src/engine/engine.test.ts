@@ -150,3 +150,57 @@ describe('titoli tolti che tornano', () => {
     expect(c['psn-1'].deleted).toBeUndefined()
   })
 })
+
+import { applyFile, parseFile } from './fileimport'
+import { computeRating, guessType } from './rating'
+
+describe('import da file', () => {
+  const base = { status: 'backlog' as const, addedAt: '2026-12-22', t: 0 }
+  const items: Record<string, Item> = {
+    'psn-1': { ...base, id: 'psn-1', kind: 'game', title: 'Horizon Zero Dawn™', platform: 'ps4', minutes: 2849 },
+    'steam-9': { ...base, id: 'steam-9', kind: 'game', title: 'Horizon Zero Dawn Complete Edition', platform: 'steam', minutes: 10 },
+  }
+  it('aggiorna il titolo giusto e crea quelli che mancano, senza doppioni se lo rifai', () => {
+    const { rows, skipped } = parseFile([
+      { kind: 'game', title: 'Horizon Zero Dawn', platform: 'ps4', status: 'done', finishedAt: '2020-10-22', notes: 'Old sheet score: 8.33' },
+      { kind: 'game', title: 'The Legend of Zelda: Tears of the Kingdom', platform: 'switch', status: 'done', finishedAt: '2023-05-20' },
+      { kind: 'film', title: 'Wall.E', service: 'Disney+', status: 'done', finishedAt: '2026-05-20', rating: 9 },
+      { kind: 'boh', title: 'x' },
+    ])
+    expect(skipped).toBe(1)
+    const a = applyFile(items, rows, 5, '2026-12-23')
+    expect(a.updated).toBe(1)
+    expect(a.created).toBe(2)
+    expect(a.changed['psn-1'].status).toBe('done')
+    expect(a.changed['psn-1'].statusByUser).toBe(true)
+    expect(a.changed['psn-1'].notes).toBe('Old sheet score: 8.33')
+    const all = { ...items, ...a.changed }
+    const b = applyFile(all, rows, 6, '2026-12-23')
+    expect(b.created).toBe(0)
+    expect(b.changed['psn-1'].notes).toBe('Old sheet score: 8.33')
+    expect(Object.keys({ ...all, ...b.changed }).length).toBe(4)
+  })
+})
+
+describe('voto per criteri', () => {
+  it('tutto 5 = 10, tutto 1 = 0, tutto 3 = 5', () => {
+    const v = (n: number) => ({ gameplay: n, story: n, world: n, audio: n, tech: n })
+    expect(computeRating({ type: 'action', v: v(5) })).toBe(10)
+    expect(computeRating({ type: 'action', v: v(1) })).toBe(0)
+    expect(computeRating({ type: 'action', v: v(3) })).toBe(5)
+  })
+  it('il tipo cambia i pesi: un puzzle senza storia non viene penalizzato', () => {
+    const v = { gameplay: 5, story: 1, world: 4, audio: 4, tech: 5 }
+    expect(computeRating({ type: 'puzzle', v })!).toBeGreaterThan(computeRating({ type: 'narrative', v })!)
+  })
+  it('correzione a pelle al massimo ±0,5', () => {
+    const v = { gameplay: 4, story: 4, world: 4, audio: 4, tech: 4 }
+    expect(computeRating({ type: 'action', v, gut: 2 })).toBe(8)
+    expect(computeRating({ type: 'action', v: {} })).toBeUndefined()
+  })
+  it('tipo proposto dai generi', () => {
+    expect(guessType(['Puzzle', 'Indie'])).toBe('puzzle')
+    expect(guessType(['Massively Multiplayer'])).toBe('multiplayer')
+    expect(guessType(['Action', 'Adventure'])).toBe('action')
+  })
+})

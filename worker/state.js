@@ -1,6 +1,7 @@
 // Stato di Backlog in un Durable Object con SQLite: un solo oggetto ("michele").
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
 import { DurableObject } from 'cloudflare:workers'
+import { fillGenres } from './genres.js'
 import { cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -60,6 +61,15 @@ export class BacklogState extends DurableObject {
     await this.ctx.storage.put('st', { ...st, lastImport: { ...st.lastImport, [source]: new Date().toISOString() } })
     await this.snapshot()
     return { total: imported.length, changed: Object.keys(changed).length }
+  }
+
+  // generi dallo Steam Store, pochi giochi per volta
+  async genres(max) {
+    const { patch, left } = await fillGenres(await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { done: Object.keys(patch).length, left }
   }
 
   async snapshot() {

@@ -3,11 +3,13 @@ import { useState } from 'react'
 import type { State } from '../store'
 import { isNative, nativeSaveFile } from '../native'
 import { call, linkDevice, syncKey, unlinkDevice } from '../store'
+import { applyFile, parseFile } from '../engine/fileimport'
+import type { Item } from '../engine/types'
 
 declare const __BUILD__: string
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never')
 
-export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: { on: boolean; err: string; busy: boolean }; pull: () => Promise<void>; runImport: (src: 'steam' | 'psn') => Promise<string>; demo: boolean }) {
+export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; sync: { on: boolean; err: string; busy: boolean }; pull: () => Promise<void>; runImport: (src: 'steam' | 'psn') => Promise<string>; save: (...i: Item[]) => void; demo: boolean }) {
   const [key, setKey] = useState('')
   const [steamId, setSteamId] = useState(s.st.steamId ?? '')
   const [steamKey, setSteamKey] = useState('')
@@ -89,6 +91,39 @@ export function Settings({ s, sync, pull, runImport, demo }: { s: State; sync: {
           <button className="pill" disabled={!linked || sync.busy || !s.has.psn} onClick={() => run('psn', () => runImport('psn'))}>Import now</button>
         </div>
         {msg.psn && <p className="small">{msg.psn}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Genres</h2>
+        <p className="muted small">{Object.values(s.items).filter((i) => i.kind === 'game' && i.genres?.length).length} games have genres. They come from the Steam Store, a few at a time (also every night). PlayStation games use the same game on Steam.</p>
+        <button className="pill soft" disabled={!linked} onClick={() => run('genres', async () => {
+          let done = 0
+          for (let k = 0; k < 30; k++) {
+            const r = await call<{ done: number; left: number }>('/api/genres', {})
+            done += r.done
+            note('genres', `Working… ${done} done, ${r.left} left`)
+            if (!r.left || !r.done) { await pull(); return r.left ? `${done} done. Steam is busy: try again in a few minutes (${r.left} left).` : `${done} done. All games checked.` }
+          }
+          await pull(); return `${done} done. Press again to continue.`
+        })}>Fill in genres</button>
+        {msg.genres && <p className="small">{msg.genres}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Import from file</h2>
+        <p className="muted small">A JSON list of titles you played or watched, for example from an old spreadsheet. Titles already in the library are updated, the others are added. Importing the same file twice does not create duplicates.</p>
+        <input type="file" accept="application/json,.json" aria-label="JSON file" onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (!f) return
+          run('file', async () => {
+            const { rows, skipped } = parseFile(JSON.parse(await f.text()))
+            const r = applyFile(s.items, rows)
+            save(...Object.values(r.changed))
+            return `${r.updated} updated, ${r.created} added${skipped ? `, ${skipped} skipped` : ''}`
+          })
+          e.target.value = ''
+        }} />
+        {msg.file && <p className="small">{msg.file}</p>}
       </section>
 
       <section className="card">

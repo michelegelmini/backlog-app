@@ -27,10 +27,20 @@ export interface Item {
   ep?: { seen: number; total?: number } // serie
   runtime?: number // minuti, film
   queue?: number // posizione nella coda "Up next" (più basso = prima)
-  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean }
+  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string }
+  byDevice?: { deck?: number } // Steam: minuti su Steam Deck (il resto è PC)
+  score?: Score // voto per criteri (giochi): rating ne è il risultato
+  tags?: Tag[]
+  price?: number // euro pagati (solo per il valore, non entra nel voto)
   deleted?: boolean // rimosso (resta come segnaposto per la sincronizzazione)
   t: number // ultimo aggiornamento (ms), per la sincronizzazione: vince il più recente
 }
+
+export type GameType = 'narrative' | 'openworld' | 'action' | 'puzzle' | 'multiplayer'
+export type Criterion = 'gameplay' | 'story' | 'world' | 'audio' | 'tech'
+// ogni criterio da 1 a 5 (mezzi punti ammessi); gut = correzione a pelle, al massimo ±0,5, con nota
+export interface Score { type: GameType; v: Partial<Record<Criterion, number>>; gut?: number; gutNote?: string }
+export type Tag = 'story' | 'replay' | 'recommend'
 
 // istantanea giornaliera dei minuti per gioco (Steam e PSN danno solo il totale)
 export interface Snapshot {

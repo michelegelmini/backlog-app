@@ -55,6 +55,24 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
         </section>
       )}
 
+      {play.deck > 0 && (play.byPlatform.steam ?? 0) > 0 && (
+        <section className="card">
+          <h2>Steam: Deck or PC</h2>
+          <div className="stack" aria-hidden="true"><i style={{ width: `${(play.deck / play.byPlatform.steam!) * 100}%`, background: 'var(--pc)' }} /><i style={{ width: `${100 - (play.deck / play.byPlatform.steam!) * 100}%`, background: 'color-mix(in srgb,var(--pc) 45%,transparent)' }} /></div>
+          <ul className="legend">
+            <li><i style={{ background: 'var(--pc)' }} />Steam Deck<span className="muted">{hours(play.deck)} · {Math.round((play.deck / play.byPlatform.steam!) * 100)}%</span></li>
+            <li><i style={{ background: 'color-mix(in srgb,var(--pc) 45%,transparent)' }} />PC<span className="muted">{hours(play.byPlatform.steam! - play.deck)}</span></li>
+          </ul>
+        </section>
+      )}
+
+      {Object.keys(play.byGenre).length > 0 && (
+        <section className="card">
+          <h2>By genre</h2>
+          <ul className="rows">{Object.entries(play.byGenre).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([g, m]) => <li key={g} className="row"><span className="grow">{g}</span><span className="muted">{hours(m)}</span></li>)}</ul>
+        </section>
+      )}
+
       {top.length > 0 && (
         <section className="card">
           <h2>Most played</h2>
