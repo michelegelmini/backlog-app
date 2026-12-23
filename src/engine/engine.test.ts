@@ -128,3 +128,12 @@ describe('PlayStation', () => {
     expect(c['psn-1'].platform).toBe('ps4')
   })
 })
+
+describe('titoli tolti che tornano', () => {
+  it("se l'import rimanda un titolo tolto, torna in libreria", () => {
+    const old: Item = { id: 'psn-1', kind: 'game', title: 'Max Payne 3', platform: 'ps4', status: 'backlog', minutes: 0, addedAt: '2026-12-22', deleted: true, t: 1 }
+    const c = mergeImport({ 'psn-1': old }, [g({ id: 'psn-1', title: 'Max Payne 3', platform: 'ps4', minutes: 0 })], '2026-12-23', 5)
+    expect(c['psn-1']).toBeDefined()
+    expect(c['psn-1'].deleted).toBeUndefined()
+  })
+})

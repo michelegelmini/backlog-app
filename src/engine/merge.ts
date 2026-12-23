@@ -48,7 +48,9 @@ export function mergeImport(items: Record<string, Item>, imported: Imported[], n
       next.status = 'playing'
       next.startedAt = old.startedAt ?? now
     }
-    if (next.minutes !== old.minutes || next.lastPlayed !== old.lastPlayed || next.status !== old.status || next.cover !== old.cover) {
+    // un titolo che l'import manda di nuovo torna in libreria (es. tolto per errore come doppione o come app)
+    if (next.deleted) delete next.deleted
+    if (next.deleted !== old.deleted || next.minutes !== old.minutes || next.lastPlayed !== old.lastPlayed || next.status !== old.status || next.cover !== old.cover) {
       changed[g.id] = { ...next, t }
     }
   }
