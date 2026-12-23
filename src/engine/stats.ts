@@ -24,9 +24,20 @@ export function playInYear(snaps: Snapshot[], items: Record<string, Item>, year:
     const a = s[k - 1]
     firstDay ??= a.date
     const month = Number(b.date.slice(5, 7)) - 1
+    const days = Math.max(1, Math.round((Date.parse(b.date) - Date.parse(a.date)) / 864e5))
+    // fonti già presenti nell'istantanea precedente (steam, psn): un titolo nuovo conta solo se la sua fonte era già importata
+    const known = new Set(Object.keys(a.minutes).map((id) => id.split('-')[0]))
     for (const [id, m] of Object.entries(b.minutes)) {
-      const d = m - (a.minutes[id] ?? 0)
-      if (d <= 0) continue
+      const prev = a.minutes[id]
+      // titolo che compare ora: è la base di partenza (ore di tutta la vita), non gioco di quel giorno.
+      // Conta solo un gioco davvero nuovo, aggiunto in quei giorni, da una fonte già importata.
+      if (prev == null) {
+        const src = id.split('-')[0], it = items[id.replace(/#deck$/, '')]
+        if (!(src === 'steam' || src === 'psn') || !known.has(src) || !it || it.addedAt < a.date) continue
+      }
+      const d = m - (prev ?? 0)
+      // salti impossibili (più di 20 ore al giorno): doppioni uniti o reimport, non gioco vero
+      if (d <= 0 || d > days * 20 * 60) continue
       if (id.endsWith('#deck')) { deck += d; continue }
       byMonth[month] += d
       byGame[id] = (byGame[id] ?? 0) + d

@@ -21,6 +21,9 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
   const plats = (Object.entries(play.byPlatform) as [Platform, number][]).sort((a, b) => b[1] - a[1])
   const ptot = plats.reduce((a, b) => a + b[1], 0)
   const top = Object.entries(play.byGame).sort((a, b) => b[1] - a[1]).slice(0, 5).filter(([id]) => items[id])
+  const late = play.firstDay && play.firstDay > `${year}-01-07` ? play.firstDay : ''
+  // giochi aperti nell'anno (ultima partita da Steam e PlayStation): si conoscono solo le ore totali, non quelle dell'anno
+  const touched = Object.values(items).filter((i) => i.kind === 'game' && i.lastPlayed?.startsWith(String(year)) && (i.minutes ?? 0) > 0).sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))
   const finished = Object.values(items).filter((i) => i.status === 'done' && i.finishedAt?.startsWith(String(year))).sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!))
 
   return (
@@ -29,7 +32,7 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
         <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</select>
       </div>
       <div className="kpis">
-        <div className="card"><b>{s.hours}</b><span>hours played</span></div>
+        <div className="card"><b>{s.hours}</b><span>{late ? `hours since ${late.slice(8)}/${late.slice(5, 7)}` : 'hours played'}</span></div>
         <div className="card"><b>{s.finished.games}</b><span>games finished</span></div>
         <div className="card"><b>{s.finished.films + s.finished.series}</b><span>films & series</span></div>
         <div className="card"><b>{s.backlogNow}</b><span>in backlog</span></div>
@@ -39,7 +42,7 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
 
       <section className="card">
         <h2>Hours per month</h2>
-        {play.firstDay ? <p className="muted small">Counted from {play.firstDay}, the first nightly import.</p> : <p className="muted small">Hours start counting from the first nightly import of Steam and PlayStation.</p>}
+        {play.firstDay ? <p className="muted small">Counted from {play.firstDay}, the first nightly import. Steam and PlayStation only give total hours, so earlier months can't be rebuilt.</p> : <p className="muted small">Hours start counting from the first nightly import of Steam and PlayStation. Earlier months can't be rebuilt: Steam and PlayStation only give total hours.</p>}
         <div className="bars" role="img" aria-label={'Hours per month: ' + play.byMonth.map((m, n) => `${M[n]} ${Math.round(m / 60)}`).join(', ')}>
           {play.byMonth.map((m, n) => (
             <div key={n} className="bar"><span className="v">{m ? Math.round(m / 60) : ''}</span><i style={{ height: `${(m / max) * 100}%` }} /><span className="l">{M[n]}</span></div>
@@ -77,6 +80,14 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
         <section className="card">
           <h2>Most played</h2>
           <ul className="rows">{top.map(([id, m], n) => <li key={id} className="row"><span className="num">{n + 1}</span><Cover i={items[id]} size="s" /><span className="grow"><span className="t">{items[id].title}</span><span className="muted small">{platformName(items[id].platform)}</span></span><span className="muted">{hours(m)}</span></li>)}</ul>
+        </section>
+      )}
+
+      {touched.length > 0 && (
+        <section className="card">
+          <h2>Played in {year}</h2>
+          <p className="muted small">{touched.length} games opened this year, by total time played (all years).</p>
+          <ul className="rows">{touched.slice(0, 15).map((i, n) => <li key={i.id} className="row"><span className="num">{n + 1}</span><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{platformName(i.platform)} · last played {i.lastPlayed}</span></span><span className="muted">{hours(i.minutes)}</span></li>)}</ul>
         </section>
       )}
 
