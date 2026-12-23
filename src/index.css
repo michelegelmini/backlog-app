@@ -89,7 +89,7 @@ ul.rows{list-style:none;margin:0;padding:0}
 .stepper button{width:44px;height:44px;border-radius:50%;background:var(--bg2);font-size:22px}
 .triage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0}
 .triage .cov.l{width:120px;margin:4px 0}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:8px}
+
 .empty{background:var(--bg2);border-radius:16px;padding:20px;margin-top:12px}
 
 /* statistiche */
@@ -162,3 +162,17 @@ ul.rows{list-style:none;margin:0;padding:0}
 .warn{font-size:14px;font-weight:600;border-radius:10px;padding:6px 12px;margin:4px 0}.warn span{font-weight:400;opacity:.8}
 .warn.strong{background:#ff3b3022;color:#d70015}.warn.mild{background:#ff950022;color:#c93400}
 @media (prefers-color-scheme:dark){.warn.strong{color:#ff6961}.warn.mild{color:#ffb340}}
+
+/* smistamento stile Tinder: scheda trascinabile, tre scelte grandi fisse in basso, le altre piccole */
+.tcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stamp{position:absolute;top:18px;z-index:2;font-weight:800;font-size:20px;padding:4px 10px;border:3px solid;border-radius:8px;background:var(--bg)}
+.stamp.yes{left:8px;color:#1f9a3a;transform:rotate(-12deg)}.stamp.no{right:8px;color:#e0262b;transform:rotate(12deg)}
+.others{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 4px}
+.others .chip{min-height:32px;font-size:13px}
+.big3{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;width:100%;padding:10px 0 calc(30px + env(safe-area-inset-bottom));margin-bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--bg);z-index:2}
+@media (prefers-color-scheme:dark){.big3{background:var(--bg2)}}
+.b3{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink2)}
+.b3 span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;font-size:28px;font-weight:700;box-shadow:0 2px 10px #0002;background:var(--bg)}
+.b3.maybe span{width:52px;height:52px;font-size:24px;margin-top:6px;color:#ff9f0a}
+.b3.no span{color:#e0262b}.b3.yes span{color:#fff;background:#1f9a3a}
+@media (prefers-color-scheme:dark){.b3 span{background:var(--bg3)}.b3.yes span{background:#1f9a3a}}
