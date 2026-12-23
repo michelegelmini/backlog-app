@@ -65,14 +65,25 @@ export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, yea
     .filter((i) => i.kind === 'game' && (inYear(i.finishedAt, year) || inYear(i.startedAt, year)))
     .map((i) => ({ i, end: i.finishedAt && inYear(i.finishedAt, year) ? Date.parse(i.finishedAt) : stop }))
     .sort((a, b) => a.end - b.end)
+  // espansioni senza ore proprie (es. GTA IV: The Lost and Damned): le loro ore stanno nel gioco base, che quindi dura fino all'ultima
+  const ends = new Map<string, number>()
+  for (const g of games) if (!g.i.minutes) {
+    const base = games.find((b) => b.i.minutes && g.i.title.startsWith(b.i.title + ':'))
+    if (base) ends.set(base.i.id, Math.max(ends.get(base.i.id) ?? 0, g.end))
+  }
   let prev = y0
-  for (const { i, end } of games) {
+  for (const g of games) {
+    const i = g.i
+    let end = g.end
     const mins = [...snaps].sort((a, b) => a.date.localeCompare(b.date)).find((x) => x.minutes[i.id] != null)?.minutes[i.id] ?? i.minutes ?? 0
     let start = i.startedAt && inYear(i.startedAt, year) ? Date.parse(i.startedAt) : prev
     if (end - start < 7 * DAY) start = Math.max(y0, end - 7 * DAY)
     if (i.finishedAt) prev = Math.max(prev, end)
     if (!mins) continue
+    end = Math.max(end, ends.get(i.id) ?? 0)
     const days = Math.max(1, Math.round((end - start) / DAY))
+    // più di 5 ore al giorno in media: sono le ore di tutta la vita (es. Factorio "iniziato" a dicembre), non si stimano
+    if (mins / days > 300) continue
     for (let t = start; t < end; t += DAY) {
       if (t >= stop) break
       const d = mins / days

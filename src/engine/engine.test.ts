@@ -269,4 +269,10 @@ describe('stima delle ore prima delle istantanee', () => {
     expect(Math.abs(e.byMonth[10] - 600)).toBeLessThan(2) // da novembre fino alla prima istantanea
     expect(e.byMonth[11]).toBe(0)
   })
+  it('ore di tutta la vita in pochi giorni: niente stima; espansioni senza ore allungano il gioco base', () => {
+    const items = { f: { ...g('f', 8500, undefined, '2026-11-20'), status: 'playing' as const }, gta: { ...g('gta', 3000, '2026-01-31'), title: 'GTA IV' }, ep: { ...g('ep', 0, '2026-03-01'), title: 'GTA IV: The Lost and Damned' } }
+    const e = estimateYear([{ date: '2026-12-01', minutes: { f: 8500, gta: 3000 } }], items, 2026)
+    expect(e.byGame.f).toBeUndefined()
+    expect(e.byMonth[1]).toBeGreaterThan(1000)
+  })
 })
