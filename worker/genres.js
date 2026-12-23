@@ -14,7 +14,9 @@ async function steamInfo(appid) {
   if (!r.ok) return null
   const d = (await r.json())?.[appid]
   if (!d?.success) return { genres: [] }
-  const m = (d.data?.movies ?? [])[0]
+  // il primo trailer pubblicato (id più basso), scartando espansioni, DLC e aggiornamenti; Steam mette prima l'ultimo
+  const all = (d.data?.movies ?? []).filter((x) => x && (x.mp4 || x.hls_h264)).sort((a, b) => a.id - b.id)
+  const m = all.find((x) => !/dlc|expansion|season pass|update|patch|dlc|add-?on|episode|chapter \d|pack\b/i.test(x.name ?? '')) ?? all[0]
   return {
     genres: (d.data?.genres ?? []).map((g) => g.description).filter(Boolean),
     about: plain(d.data?.short_description) || undefined,
@@ -59,7 +61,9 @@ export async function fillGenres(items, max = 20) {
   const month = today().slice(0, 7)
   const needInfo = (i) => (!i.genres?.length || !i.about) && i.ext?.infoTried !== month
   const needTags = (i) => !i.stags && i.ext?.tagsTried !== month
-  const todo = Object.values(items).filter((i) => i.kind === 'game' && !i.deleted && i.status !== 'hidden' && (needInfo(i) || needTags(i)))
+  // trailer v2: il primo del gioco invece dell'ultimo (correzione del 23/12)
+  const needTrailer = (i) => (i.ext?.steamAppId || i.ext?.steamMatch) && i.ext?.trailerV !== 2 && i.ext?.trailerTried !== month
+  const todo = Object.values(items).filter((i) => i.kind === 'game' && !i.deleted && i.status !== 'hidden' && (needInfo(i) || needTags(i) || needTrailer(i)))
   const fresh = (i) => (!i.statusByUser && i.status === 'backlog' ? 1 : 0)
   todo.sort((a, b) => fresh(b) - fresh(a) || (b.minutes ?? 0) - (a.minutes ?? 0))
   const patch = {}
@@ -67,9 +71,10 @@ export async function fillGenres(items, max = 20) {
   for (const i of todo) {
     if (budget < 3 || Object.keys(patch).length >= max) break
     let info = null, appid = i.ext?.steamAppId ?? i.ext?.steamMatch
+    const fixTrailer = !!needTrailer(i)
     try {
       if (!appid && i.ext?.steamMatch !== 0) { appid = (await findOnSteam(i.title)) ?? 0; budget-- }
-      if (needInfo(i)) {
+      if (needInfo(i) || fixTrailer) {
         if (appid) { info = await steamInfo(appid); budget-- }
         else info = { genres: [] }
         if (info && !info.about && !i.about) { info.about = await wikiAbout(i.title); budget-- }
@@ -81,9 +86,9 @@ export async function fillGenres(items, max = 20) {
       ...i,
       ...(info.genres?.length && !i.genres?.length ? { genres: info.genres } : {}),
       ...(info.about && !i.about ? { about: info.about } : {}),
-      ...(info.trailer && !i.trailer ? { trailer: info.trailer } : {}),
+      ...(info.trailer && (!i.trailer || fixTrailer) ? { trailer: info.trailer } : {}),
       ...(info.stags ? { stags: info.stags } : {}),
-      ext: { ...i.ext, genresTried: today(), infoTried: month, tagsTried: month, ...(!i.ext?.steamAppId ? { steamMatch: appid || 0 } : {}) },
+      ext: { ...i.ext, genresTried: today(), infoTried: month, tagsTried: month, ...(fixTrailer ? { trailerV: 2, trailerTried: month } : {}), ...(!i.ext?.steamAppId ? { steamMatch: appid || 0 } : {}) },
     }
   }
   const left = todo.length - Object.keys(patch).length
