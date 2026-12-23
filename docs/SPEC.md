@@ -45,3 +45,5 @@
 - Smistamento (Games to sort): ogni gioco mostra generi, descrizione breve e trailer (molti arrivano da Humble Choice e non li conosce). Dati da Steam Store, Wikipedia per i giochi non su Steam; prima i giochi da smistare.
 - Trailer a portata di clic per giochi e film da vedere: video di Steam se c'è, altrimenti ricerca su YouTube.
 - Le schede si chiudono con lo swipe verso il basso e non devono mai scorrere di lato.
+- Ore per periodo: un titolo che compare per la prima volta in un'istantanea è la base di partenza, non gioco di quel giorno (a meno che sia un gioco nuovo da una fonte già importata). Salti oltre 20 ore al giorno si scartano. Bug del 23/12: tutte le ore della vita erano finite in dicembre 2026.
+- Stats: per gli anni senza istantanee si mostrano i giochi aperti nell'anno (ultima partita) con le ore totali, dichiarate come totali.

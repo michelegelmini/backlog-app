@@ -247,7 +247,7 @@ describe('ore per periodo', () => {
   const it0 = (id: string, addedAt: string) => ({ id, kind: 'game' as const, title: id, platform: 'steam' as const, status: 'backlog' as const, addedAt, t: 0 })
   const items = { 'steam-1': it0('steam-1', '2026-12-01'), 'psn-2': it0('psn-2', '2026-12-21'), 'steam-3': it0('steam-3', '2026-12-21'), 'steam-4': it0('steam-4', '2026-12-01') }
   it('la prima importazione di una fonte e i salti enormi non diventano ore giocate', () => {
-    const snaps = [
+    const snaps: Snapshot[] = [
       { date: '2026-12-20', minutes: { 'steam-1': 6000, 'steam-4': 100 } },
       { date: '2026-12-21', minutes: { 'steam-1': 6090, 'steam-4': 100, 'psn-2': 50000, 'steam-3': 30 } },
       { date: '2026-12-22', minutes: { 'steam-1': 6090, 'steam-4': 90000, 'psn-2': 50120, 'steam-3': 30 } },
