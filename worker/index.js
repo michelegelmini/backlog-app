@@ -40,15 +40,15 @@ const cors = (request) => (request.headers.get('origin') === NATIVE
   ? { 'access-control-allow-origin': NATIVE, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400', vary: 'origin' }
   : {})
 
-async function api(request, env) {
+async function api(request, env, ctx) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(request) })
-  const res = await route(request, env)
+  const res = await route(request, env, ctx)
   const h = new Headers(res.headers)
   for (const [k, v] of Object.entries(cors(request))) h.set(k, v)
   return new Response(res.body, { status: res.status, headers: h })
 }
 
-async function route(request, env) {
+async function route(request, env, ctx) {
   const { pathname } = new URL(request.url)
   if (!(await authorized(request, env))) return err(401, 'Wrong sync key')
   const s = stub(env)
@@ -103,7 +103,12 @@ async function route(request, env) {
       await s.addDevice(d)
       return Response.json({ ok: true })
     }
-    if (pathname === '/api/push/test' && request.method === 'POST') return Response.json(await s.notify({ title: 'Backlog', body: 'Notifications work. You will hear from me when a film arrives on your services.' }))
+    if (pathname === '/api/push/test' && request.method === 'POST') {
+      const msg = { title: 'Backlog', body: 'Notifications work. You will hear from me when a film arrives on your services.' }
+      // con il ritardo si può chiudere l'app o bloccare lo schermo prima che arrivi
+      if (body.delay) { ctx.waitUntil(new Promise((r) => setTimeout(r, 15000)).then(() => s.notify(msg)).catch(() => {})); return Response.json({ sent: 0, errors: [], log: ['scheduled in 15 s'] }) }
+      return Response.json(await s.notify(msg))
+    }
     if (pathname === '/api/alerts/clear' && request.method === 'POST') { await s.clearAlerts(); return Response.json({ ok: true }) }
     if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
   } catch (e) {
@@ -113,9 +118,9 @@ async function route(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
-    if (pathname.startsWith('/api/')) return api(request, env)
+    if (pathname.startsWith('/api/')) return api(request, env, ctx)
     return env.ASSETS.fetch(request)
   },
   // ogni notte: import (se configurati) e istantanea delle ore, anche se un import fallisce

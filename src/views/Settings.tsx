@@ -144,10 +144,15 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
           <label className="field"><span className="lab">Contents of the .p8 file</span><textarea rows={4} autoComplete="off" value={apns.p8} placeholder="-----BEGIN PRIVATE KEY-----" onChange={(e) => setApns({ ...apns, p8: e.target.value })} /></label>
           <button className="pill soft" disabled={!linked || !apns.p8} onClick={() => run('push', async () => { await call('/api/secret/apns', apns); setApns({ p8: '', keyId: '', teamId: '', env: apns.env }); await pull() })}>Save key</button>
         </details>
-        <button className="pill soft" disabled={!linked || !s.has.apns || !s.has.devices} onClick={() => run('push', async () => {
-          const r = await call<{ sent: number; errors: string[] }>('/api/push/test', {})
-          return r.errors.length ? `Sent ${r.sent}, problems: ${r.errors.join(', ')}` : `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`
-        })}>Send a test</button>
+        <div className="btns">
+          {([false, true] as const).map((delay) => (
+            <button key={String(delay)} className="pill soft" disabled={!linked || !s.has.apns || !s.has.devices} onClick={() => run('push', async () => {
+              const r = await call<{ sent: number; errors: string[]; log?: string[] }>('/api/push/test', { delay })
+              if (delay) return 'Test in 15 seconds: close the app or lock the screen now'
+              return (r.errors.length ? `Sent ${r.sent}, problems: ${r.errors.join(', ')}` : `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`) + (r.log?.length ? ` (${r.log.join('; ')})` : '')
+            })}>{delay ? 'Test in 15 s' : 'Send a test'}</button>
+          ))}
+        </div>
         {msg.push && <p className="small">{msg.push}</p>}
       </section>
 

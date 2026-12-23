@@ -112,9 +112,9 @@ export class BacklogState extends DurableObject {
     const cfg = await this.secret('apns'), devices = (await this.secret('devices')) ?? []
     if (!cfg) throw new Error('Notifications: paste the Apple key in Settings')
     if (!devices.length) throw new Error('Notifications: turn them on in the Backlog app on your iPhone or Mac')
-    const { gone, errors } = await push(cfg, devices, msg)
+    const { gone, errors, log } = await push(cfg, devices, msg)
     if (gone.length) await this.setSecret('devices', devices.filter((d) => !gone.includes(d.token)))
-    return { sent: devices.length - gone.length - errors.length, errors }
+    return { sent: devices.length - gone.length - errors.length, errors, log }
   }
 
   async clearAlerts() {

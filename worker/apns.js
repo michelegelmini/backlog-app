@@ -21,7 +21,7 @@ async function jwt({ p8, keyId, teamId }) {
 export async function push(keys, devices, { title, body, link }) {
   const list = Array.isArray(keys) ? keys : [{ ...keys, env: 'both' }]
   const auths = {}
-  const gone = [], errors = []
+  const gone = [], errors = [], log = []
   for (const d of devices) {
     const cfg = list.find((k) => k.env === d.env) ?? list.find((k) => k.env === 'both')
     if (!cfg) { errors.push(`no Apple key for ${d.env === 'development' ? 'Sandbox' : 'Production'}`); continue }
@@ -31,10 +31,11 @@ export async function push(keys, devices, { title, body, link }) {
       headers: { authorization: auth, 'apns-topic': d.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' },
       body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...(link ? { link } : {}) }),
     })
+    log.push(`${d.platform}/${d.env}: ${r.status}${r.headers.get('apns-id') ? ' ' + r.headers.get('apns-id').slice(0, 8) : ''}`)
     if (r.ok) continue
     const reason = (await r.json().catch(() => ({}))).reason ?? 'HTTP ' + r.status
     if (r.status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered') gone.push(d.token)
     else errors.push(reason)
   }
-  return { gone, errors }
+  return { gone, errors, log }
 }
