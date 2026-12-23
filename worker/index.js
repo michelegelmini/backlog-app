@@ -2,6 +2,7 @@
 import { search } from './search.js'
 import { psnGames, refresh, tokensFromNpsso } from './psn.js'
 import { steamGames } from './steam.js'
+import { watchSearch } from './streaming.js'
 
 export { BacklogState } from './state.js'
 
@@ -55,7 +56,8 @@ async function route(request, env) {
     if (pathname === '/api/state' && request.method === 'GET') return Response.json(await s.getAll())
     if (pathname === '/api/state/items' && request.method === 'POST') return Response.json({ saved: await s.putItems(body.items) })
     if (pathname === '/api/state/settings' && request.method === 'POST') {
-      await s.putSettings({ steamId: body.st?.steamId, psnUser: body.st?.psnUser })
+      const services = Array.isArray(body.st?.services) ? body.st.services.filter((x) => typeof x === 'string' && /^[a-z0-9]{2,20}$/.test(x)).slice(0, 20) : undefined
+      await s.putSettings(Object.fromEntries(Object.entries({ steamId: body.st?.steamId, psnUser: body.st?.psnUser, services }).filter(([, v]) => v !== undefined)))
       return Response.json({ ok: true })
     }
     if (pathname === '/api/secret/steam' && request.method === 'POST') {
@@ -73,6 +75,20 @@ async function route(request, env) {
     if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
+    if (pathname === '/api/secret/streaming' && request.method === 'POST') {
+      if (body.key && !/^[A-Za-z0-9_-]{16,128}$/.test(body.key)) return err(400, 'That does not look like a Streaming Availability API key')
+      await s.setSecret('motnKey', body.key || null)
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/watch/search' && request.method === 'GET') {
+      const key = await s.secret('motnKey')
+      if (!key) return err(400, 'Streaming: paste the API key in Settings')
+      const u = new URL(request.url)
+      return Response.json(await watchSearch(key, u.searchParams.get('kind'), (u.searchParams.get('q') ?? '').slice(0, 100)))
+    }
+    if (pathname === '/api/watch/link' && request.method === 'POST') return Response.json(await s.linkWatch(String(body.id ?? ''), body.motnId ? String(body.motnId) : ''))
+    if (pathname === '/api/watch/check' && request.method === 'POST') return Response.json(await s.watchCheck(20))
+    if (pathname === '/api/alerts/clear' && request.method === 'POST') { await s.clearAlerts(); return Response.json({ ok: true }) }
     if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
   } catch (e) {
     return err(502, e.message ?? String(e))
@@ -93,6 +109,7 @@ export default {
       try { await run(s) } catch (e) { console.log('import:', e.message) }
     }
     try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
+    try { await s.watchCheck(25) } catch (e) { console.log('watch:', e.message) }
     await s.snapshot()
   },
 }

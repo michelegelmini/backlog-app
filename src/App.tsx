@@ -1,7 +1,7 @@
 // Backlog: giochi, film e serie in un'unica libreria.
 import { useEffect, useMemo, useState } from 'react'
 import type { Item } from './engine/types'
-import { setSyncKey, useBacklog } from './store'
+import { call, setSyncKey, useBacklog } from './store'
 import { Icon } from './ui'
 import { AddSheet } from './views/AddSheet'
 import { ItemSheet } from './views/ItemSheet'
@@ -46,7 +46,7 @@ export default function App() {
           {tab === 'library' && <button className="round" aria-label="Add a title" onClick={() => setAdding(true)}>{Icon.plus}</button>}
         </header>
         {sync.err && tab !== 'settings' && <p className="err">Sync: {sync.err}</p>}
-        {tab === 'library' && (Object.keys(items).length ? <Library items={items} open={(i) => setOpenId(i.id)} triage={() => setTriage(true)} /> : (
+        {tab === 'library' && (Object.keys(items).length ? <Library items={items} open={(i) => setOpenId(i.id)} triage={() => setTriage(true)} alerts={s.st.alerts} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} /> : (
           <div className="empty">
             <p><strong>Your library is empty.</strong></p>
             <p className="muted">Link this device and connect Steam and PlayStation in Settings, or add a title with +.</p>

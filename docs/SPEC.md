@@ -35,3 +35,4 @@
 - Voto dei giochi: qualità 0–10 da 5 criteri (Gameplay, Storia, Mondo/atmosfera, Audio, Tecnica) da 1 a 5 con mezzi punti, pesati per tipo di gioco; correzione a pelle al massimo ±0,5 con nota. Il prezzo NON entra nel voto: ore per € solo come informazione. Etichette: Storia finita, Lo rigiocherei, Lo consiglierei. I voti dei vecchi fogli non sono definitivi: vanno nelle note.
 - Film: voto unico 1–10.
 - Import da file JSON (Settings): aggiorna i titoli già presenti (stesso tipo e titolo, anche con nomi alternativi `aka`), crea gli altri; rifarlo non crea doppioni. Il file con i dati di Michele sta fuori dal repository.
+- Film e serie: "Where to watch" con link diretti da Streaming Availability (Movie of the Night, chiave gratuita in Settings, paese IT). Michele sceglie i suoi abbonamenti; ogni notte si ricontrollano i titoli da vedere collegati e i nuovi arrivi sui suoi servizi diventano avvisi (banner in libreria; canale di notifica da decidere con lui).

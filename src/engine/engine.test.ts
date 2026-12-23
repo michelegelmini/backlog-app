@@ -204,3 +204,26 @@ describe('voto per criteri', () => {
     expect(guessType(['Action', 'Adventure'])).toBe('action')
   })
 })
+
+import { newArrivals, onMyServices, optsOf } from './watch'
+
+describe('dove vederlo', () => {
+  const show = { id: '82', title: 'Train Dreams', showType: 'movie', streamingOptions: { it: [
+    { service: { id: 'netflix', name: 'Netflix' }, type: 'subscription', link: 'https://www.netflix.com/title/1' },
+    { service: { id: 'netflix', name: 'Netflix' }, type: 'subscription', link: 'https://www.netflix.com/title/1' },
+    { service: { id: 'apple', name: 'Apple TV' }, type: 'rent', link: 'https://tv.apple.com/x' },
+    { service: { id: 'bad', name: 'Bad' }, type: 'subscription', link: 'javascript:alert(1)' },
+  ] } }
+  it('legge le opzioni: niente doppioni, solo link https, abbonamenti prima', () => {
+    expect(optsOf(show).map((o) => o.service + ':' + o.type)).toEqual(['netflix:subscription', 'apple:rent'])
+  })
+  it('avviso solo quando arriva su un mio servizio e prima non c\'era', () => {
+    const base = { id: 'film-1', kind: 'film' as const, title: 'Train Dreams', status: 'backlog' as const, addedAt: '', t: 0 }
+    const opts = optsOf(show)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['netflix'], '2026-12-23')).toHaveLength(1)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['disney'], '2026-12-23')).toHaveLength(0)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts } }, opts, ['netflix'], '2026-12-23')).toHaveLength(0)
+    expect(newArrivals(base, opts, ['netflix'], '2026-12-23')).toHaveLength(0)
+    expect(onMyServices(opts, ['apple'])).toHaveLength(0)
+  })
+})

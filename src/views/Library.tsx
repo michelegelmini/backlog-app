@@ -12,7 +12,7 @@ const FILTERS: [Filter, string][] = [['backlog', 'Backlog'], ['never', 'Never op
 
 const kindOk = (k: KindF, kind: Kind) => k === 'all' || (k === 'games' ? kind === 'game' : kind !== 'game')
 
-export function Library({ items, open, triage }: { items: Record<string, Item>; open: (i: Item) => void; triage: () => void }) {
+export function Library({ items, open, triage, alerts = [], clearAlerts }: { items: Record<string, Item>; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string }[]; clearAlerts?: () => void }) {
   const [k, setK] = useState<KindF>('all')
   const [f, setF] = useState<Filter>('backlog')
   const [plat, setPlat] = useState<Family | 'any'>('any')
@@ -38,6 +38,13 @@ export function Library({ items, open, triage }: { items: Record<string, Item>; 
   return (
     <>
       <Seg label="Show" value={k} onChange={setK} options={[['all', 'All'], ['games', 'Games'], ['watch', 'Films & series']]} />
+
+      {alerts.length > 0 && (
+        <div className="banner">
+          <span><strong>New on your services</strong>{alerts.slice(0, 3).map((a) => <span key={a.id + a.service} className="small"><a href={a.link} target="_blank" rel="noopener noreferrer">{a.title}</a> is now on {a.service}</span>)}</span>
+          {clearAlerts && <button className="pill soft" onClick={clearAlerts}>OK</button>}
+        </div>
+      )}
 
       {toSort > 0 && (
         <button className="banner" onClick={triage}>

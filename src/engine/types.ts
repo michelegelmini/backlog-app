@@ -27,7 +27,8 @@ export interface Item {
   ep?: { seen: number; total?: number } // serie
   runtime?: number // minuti, film
   queue?: number // posizione nella coda "Up next" (più basso = prima)
-  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string }
+  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string; motnId?: string }
+  watch?: { at: string; opts: { service: string; name: string; type: string; link: string }[] } // dove vederlo (film e serie)
   byDevice?: { deck?: number } // Steam: minuti su Steam Deck (il resto è PC)
   score?: Score // voto per criteri (giochi): rating ne è il risultato
   tags?: Tag[]
@@ -52,4 +53,6 @@ export interface Settings {
   steamId?: string // SteamID64 o vanity (zenmich)
   psnUser?: string
   lastImport?: { steam?: string; psn?: string } // ISO
+  services?: string[] // abbonamenti di Michele (id di Streaming Availability: netflix, disney…)
+  alerts?: { id: string; title: string; service: string; link: string; at: string }[] // nuovi arrivi sui suoi servizi
 }

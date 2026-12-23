@@ -4,6 +4,7 @@ import { today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { Cover, fam, hours, Sheet, STATUS, where } from '../ui'
+import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
@@ -96,6 +97,8 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
           </div>
         </div>
       )}
+
+      {i.kind !== 'game' && <WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} />}
 
       {i.kind === 'series' && (
         <div className="field">

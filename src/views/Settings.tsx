@@ -5,6 +5,7 @@ import { isNative, nativeSaveFile } from '../native'
 import { call, linkDevice, syncKey, unlinkDevice } from '../store'
 import { applyFile, parseFile } from '../engine/fileimport'
 import type { Item } from '../engine/types'
+import { SERVICES } from '../engine/watch'
 
 declare const __BUILD__: string
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never')
@@ -14,6 +15,8 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [steamId, setSteamId] = useState(s.st.steamId ?? '')
   const [steamKey, setSteamKey] = useState('')
   const [npsso, setNpsso] = useState('')
+  const [motn, setMotn] = useState('')
+  const [services, setServices] = useState<string[]>(s.st.services ?? [])
   const [msg, setMsg] = useState<Record<string, string>>({})
   const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
   const linked = !!syncKey()
@@ -91,6 +94,30 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
           <button className="pill" disabled={!linked || sync.busy || !s.has.psn} onClick={() => run('psn', () => runImport('psn'))}>Import now</button>
         </div>
         {msg.psn && <p className="small">{msg.psn}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Streaming</h2>
+        <p className="muted small">Where to watch films and series, with direct links, from Streaming Availability (free key from developers.movieofthenight.com). Every night titles you want to watch are checked again: when one arrives on your services you get an alert. {s.has.streaming ? 'Key saved.' : ''}</p>
+        <label className="field"><span className="lab">API key {s.has.streaming ? '(saved)' : ''}</span>
+          <input type="password" autoComplete="off" value={motn} placeholder={s.has.streaming ? '••••••••' : 'Paste the key'} onChange={(e) => setMotn(e.target.value.trim())} />
+        </label>
+        <div className="field"><span className="lab">My services</span>
+          <div className="chips">{SERVICES.map(([id, name]) => <button key={id} className="chip" aria-pressed={services.includes(id)} onClick={() => setServices((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))}>{name}</button>)}</div>
+        </div>
+        <div className="btns">
+          <button className="pill soft" disabled={!linked} onClick={() => run('watch', async () => {
+            await call('/api/state/settings', { st: { services } })
+            if (motn) { await call('/api/secret/streaming', { key: motn }); setMotn('') }
+            await pull()
+          })}>Save</button>
+          <button className="pill" disabled={!linked || !s.has.streaming} onClick={() => run('watch', async () => {
+            const r = await call<{ checked: number; alerts: unknown[] }>('/api/watch/check', {})
+            await pull()
+            return `${r.checked} checked, ${r.alerts.length} new arrivals`
+          })}>Check now</button>
+        </div>
+        {msg.watch && <p className="small">{msg.watch}</p>}
       </section>
 
       <section className="card">
