@@ -23,7 +23,7 @@ export interface FileRow {
 }
 
 const KINDS: Kind[] = ['game', 'film', 'series']
-const STATUSES: Status[] = ['backlog', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
+const STATUSES: Status[] = ['backlog', 'maybe', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 // id stabile per i titoli creati dall'import

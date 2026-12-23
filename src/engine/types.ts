@@ -3,8 +3,8 @@
 export type Kind = 'game' | 'film' | 'series'
 export type Platform = 'steam' | 'ps5' | 'ps4' | 'switch' | 'pc' | 'other'
 // backlog = da giocare/guardare; playing = in corso; done = finito; dropped = abbandonato;
-// wishlist = non ancora mio; hidden = non mi interessa (strumenti, demo, regali mai voluti)
-export type Status = 'backlog' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
+// maybe = non so se ci giocherò (smistamento, scelta di mezzo); wishlist = non ancora mio; hidden = non mi interessa (strumenti, demo, regali mai voluti)
+export type Status = 'backlog' | 'maybe' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
 
 export interface Item {
   id: string // es. steam-570, psn-PPSA01234_00, film-1690, man-k3j2

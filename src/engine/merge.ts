@@ -154,3 +154,15 @@ export function cleanupPsn(items: Record<string, Item>, imported: Imported[], t 
   }
   return changed
 }
+
+// AVVISO HORROR (Michele, 23/12): non gestisce horror e splatter. Si cerca nel titolo, nei generi e nella descrizione.
+// strong = quasi certamente horror; mild = temi cupi da controllare (zombie, infestazioni…)
+const STRONG = /\b(horror|splatter|gore|gory|terrifying|terror|slasher|survival horror|jump ?scares?|dismember\w*|blood-?soaked|grotesque)\b/i
+const MILD = /\b(zombies?|undead|haunt\w*|creepy|scary|nightmares?|dread|eldritch|lovecraft\w*|demons?|disturbing|macabre|sinister|possess\w*|monsters? lurk\w*)\b/i
+export function horrorRisk(i: Pick<Item, 'title' | 'about' | 'genres'>): { level: 'strong' | 'mild'; word: string } | null {
+  const text = [i.title, ...(i.genres ?? []), i.about ?? ''].join(' · ')
+  const s = STRONG.exec(text)
+  if (s) return { level: 'strong', word: s[0].toLowerCase() }
+  const m = MILD.exec(text)
+  return m ? { level: 'mild', word: m[0].toLowerCase() } : null
+}

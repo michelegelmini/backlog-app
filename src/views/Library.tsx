@@ -6,9 +6,9 @@ import type { Item, Kind } from '../engine/types'
 import { Cover, fam, hours, Icon, playingWord, Seg, where } from '../ui'
 
 type KindF = 'all' | 'games' | 'watch'
-type Filter = 'backlog' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
+type Filter = 'backlog' | 'maybe' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
 type Sort = 'title' | 'hours' | 'recent'
-const FILTERS: [Filter, string][] = [['backlog', 'Backlog'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['hidden', 'Hidden']]
+const FILTERS: [Filter, string][] = [['backlog', 'Backlog'], ['maybe', 'Not sure'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['hidden', 'Hidden']]
 
 const kindOk = (k: KindF, kind: Kind) => k === 'all' || (k === 'games' ? kind === 'game' : kind !== 'game')
 

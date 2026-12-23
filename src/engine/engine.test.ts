@@ -276,3 +276,12 @@ describe('stima delle ore prima delle istantanee', () => {
     expect(e.byMonth[1]).toBeGreaterThan(1000)
   })
 })
+
+import { horrorRisk } from './merge'
+describe('avviso horror', () => {
+  it('riconosce horror e temi cupi, non i giochi tranquilli', () => {
+    expect(horrorRisk({ title: 'Outlast', about: 'A first-person survival horror game.' })?.level).toBe('strong')
+    expect(horrorRisk({ title: 'Dying Light', about: 'Survive hordes of zombies in an open world.' })?.level).toBe('mild')
+    expect(horrorRisk({ title: 'Stardew Valley', about: 'Build the farm of your dreams.' })).toBeNull()
+  })
+})

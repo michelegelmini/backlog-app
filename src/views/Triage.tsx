@@ -1,6 +1,6 @@
 // Smistamento: un gioco importato alla volta, una decisione con un tocco.
 import { useMemo, useState } from 'react'
-import { today, untriaged } from '../engine/merge'
+import { horrorRisk, today, untriaged } from '../engine/merge'
 import type { Item, Status } from '../engine/types'
 import { Cover, hours, Sheet, Trailer, where } from '../ui'
 
@@ -37,12 +37,14 @@ export function Triage({ items, save, onClose }: { items: Record<string, Item>; 
           <Cover i={cur} size="l" />
           <h3>{cur.title}</h3>
           <p className="muted">{where(cur)} · {cur.minutes ? hours(cur.minutes) + ' played' : 'never opened'}{cur.lastPlayed ? ` · last ${cur.lastPlayed.slice(0, 7)}` : ''}</p>
+          {(() => { const h = horrorRisk(cur); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
           {cur.genres?.length ? <div className="gchips">{cur.genres.map((g) => <span key={g} className="gchip">{g}</span>)}</div> : null}
           {cur.about ? <p className="about">{cur.about}</p> : <p className="muted small">No description yet: it arrives tonight, or press Fill in genres and descriptions in Settings.</p>}
           <Trailer i={cur} />
           <div className="choices">
             <button className="pill" onClick={() => decide('backlog')}>Want to play</button>
             <button className="pill soft" onClick={() => decide('backlog', { queue: queueMax + 1 })}>Up next</button>
+            <button className="pill soft" onClick={() => decide('maybe')}>Not sure</button>
             <button className="pill soft" onClick={() => decide('playing')}>Playing now</button>
             <button className="pill soft" onClick={() => decide('done')}>Finished</button>
             <button className="pill soft" onClick={() => decide('dropped')}>Dropped</button>

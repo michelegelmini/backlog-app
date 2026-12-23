@@ -1,6 +1,6 @@
 // Scheda di un titolo: stato, coda, voto, date, episodi, note.
 import { useState } from 'react'
-import { today } from '../engine/merge'
+import { horrorRisk, today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { Cover, fam, hours, Sheet, STATUS, Trailer, where } from '../ui'
@@ -8,7 +8,7 @@ import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
-const ORDER: Status[] = ['backlog', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
+const ORDER: Status[] = ['backlog', 'maybe', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
 
 export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; all: Item[]; save: (i: Item) => void; remove: (i: Item) => void; onClose: () => void }) {
   const [i, setI] = useState(item)
@@ -47,6 +47,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
           {i.ext?.psPlus && <p className="muted small">Claimed with PlayStation Plus</p>}
         </div>
       </div>
+      {i.kind === 'game' && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
       {i.about && <p className="about">{i.about}</p>}
       {(i.kind === 'game' || ['backlog', 'wishlist'].includes(i.status)) && <Trailer i={i} />}
 

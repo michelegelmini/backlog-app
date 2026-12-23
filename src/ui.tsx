@@ -5,7 +5,7 @@ import type { Item, Status } from './engine/types'
 
 export const safe = (u?: string) => (u && /^https:\/\//.test(u) ? u : '')
 export const hours = (m?: number) => (!m ? '' : m < 60 ? `${m} min` : m < 600 ? `${Math.round(m / 6) / 10} h`.replace('.0 h', ' h') : `${Math.round(m / 60)} h`)
-export const STATUS: Record<Status, string> = { backlog: 'Backlog', playing: 'Playing', done: 'Finished', dropped: 'Dropped', wishlist: 'Wishlist', hidden: 'Not interested' }
+export const STATUS: Record<Status, string> = { backlog: 'Backlog', maybe: 'Not sure', playing: 'Playing', done: 'Finished', dropped: 'Dropped', wishlist: 'Wishlist', hidden: 'Not interested' }
 export const playingWord = (i: Item) => (i.kind === 'game' ? 'Playing' : 'Watching')
 // colore della famiglia di piattaforme (PC verde, PlayStation blu, Nintendo rosso): classe per tile e righe
 export const fam = (i: Item) => (i.kind === 'game' ? 'fam-' + family(i.platform) : 'fam-' + i.kind)

@@ -159,3 +159,6 @@ ul.rows{list-style:none;margin:0;padding:0}
 .gchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .gchip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
 .wrow .chip.play{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);flex:none}
+.warn{font-size:14px;font-weight:600;border-radius:10px;padding:6px 12px;margin:4px 0}.warn span{font-weight:400;opacity:.8}
+.warn.strong{background:#ff3b3022;color:#d70015}.warn.mild{background:#ff950022;color:#c93400}
+@media (prefers-color-scheme:dark){.warn.strong{color:#ff6961}.warn.mild{color:#ffb340}}
