@@ -5,3 +5,6 @@
 3. **Steam**: con il login Steam vai su https://steamcommunity.com/dev/apikey, scrivi un nome di dominio qualsiasi (va bene l'indirizzo del Worker), accetta i termini, Register. Copia la chiave (32 caratteri) in Settings → Steam → Steam Web API key, profilo `zenmich`, Save, poi Import now. Controlla che Steam → Edit Profile → Privacy Settings → Game details sia Public.
 4. **PlayStation**: fai login su https://www.playstation.com, poi apri nello stesso browser https://ca.account.sony.com/api/v1/ssocookie: compare `{"npsso":"..."}`. Copia solo il valore in Settings → PlayStation → NPSSO code, Connect, poi Import now. Non incollarlo mai in chat.
 5. Da lì l'import gira da solo ogni notte. Se PSN smette (sessione scaduta), Settings lo dice: si rifà il passo 4.
+
+## Se il sito non si aggiorna dopo un push
+In Cloudflare (Workers & Pages → il Worker → Deployments) deve comparire una build per ogni push. Se non compare, su GitHub l'app "Cloudflare Workers and Pages" non ha accesso al repository: github.com/settings/installations → Configure → Repository access → aggiungere `backlog-app` (successo il 22/12).
