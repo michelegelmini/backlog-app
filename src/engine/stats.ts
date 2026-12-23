@@ -68,7 +68,8 @@ export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, yea
   // espansioni senza ore proprie (es. GTA IV: The Lost and Damned): le loro ore stanno nel gioco base, che quindi dura fino all'ultima
   const ends = new Map<string, number>()
   for (const g of games) if (!g.i.minutes) {
-    const base = games.find((b) => b.i.minutes && g.i.title.startsWith(b.i.title + ':'))
+    // il gioco base può chiamarsi "GTA IV: The Complete Edition": l'edizione non conta nel confronto
+    const base = games.find((b) => b.i.minutes && g.i.title.startsWith(b.i.title.replace(/\s*[:–-]?\s+(the\s+)?\w+ edition$/i, '') + ':'))
     if (base) ends.set(base.i.id, Math.max(ends.get(base.i.id) ?? 0, g.end))
   }
   let prev = y0
