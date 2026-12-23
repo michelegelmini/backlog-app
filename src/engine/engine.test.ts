@@ -293,3 +293,14 @@ describe('avviso horror', () => {
     expect(horrorRisk({ title: 'Walk Sim', stags: ['Indie', 'Story Rich', 'Atmospheric', 'Psychological Horror'] })?.level).toBe('mild')
   })
 })
+
+import { multiOnly } from './merge'
+describe('avviso solo multiplayer', () => {
+  it('solo online sì, con campagna no', () => {
+    expect(multiOnly({ title: 'Arena X', modes: ['Multi-player', 'Online PvP'] })).toBe(true)
+    expect(multiOnly({ title: 'Call of Duty', modes: ['Single-player', 'Multi-player', 'Online PvP'] })).toBe(false)
+    expect(multiOnly({ title: 'Team Fortress Classic' })).toBe(true)
+    expect(multiOnly({ title: 'Portal 2', modes: ['Single-player', 'Online Co-op'] })).toBe(false)
+    expect(multiOnly({ title: 'It Takes Two', modes: ['Online Co-op'], stags: ['Co-op', 'Story Rich'] })).toBe(false)
+  })
+})

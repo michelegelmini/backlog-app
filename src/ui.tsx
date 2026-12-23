@@ -82,7 +82,7 @@ export function Trailer({ i }: { i: Item }) {
   const v = safe(i.trailer)
   return (
     <div className="trailer">
-      {v && play ? <video src={v} controls autoPlay playsInline /> : null}
+      {v && play ? <video ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} src={v} controls autoPlay playsInline /> : null}
       <div className="btns">
         {v && !play && <button className="pill soft" onClick={() => setPlay(true)}>▶ Trailer</button>}
         <a className={v ? 'pill ghost' : 'pill soft'} href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">{v ? 'More on YouTube' : '▶ Trailer on YouTube'}</a>

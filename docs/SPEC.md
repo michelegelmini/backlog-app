@@ -51,3 +51,6 @@
 - Smistamento: scelta di mezzo "Not sure" (stato `maybe`, filtro nella libreria).
 - AVVISO HORROR: Michele non gestisce horror e splatter (il massimo è stato The Last of Us Parte I). Fonti in ordine: tag degli utenti di Steam (SteamSpy), elenco di titoli noti (horror, cupi, sicuri), parole nella descrizione. Ogni gioco con parole da horror nel titolo, nei generi o nella descrizione mostra un avviso rosso ("Likely horror") o arancione ("Could be dark or scary") nello smistamento e nella scheda.
 - Smistamento stile Tinder: swipe a destra = Want to play, a sinistra = Not interested; tre pulsanti grandi fissi in basso (Not interested, Not sure al centro, Want to play); le altre scelte (Up next, Playing now, Finished, Dropped, Decide later) piccole sotto la scheda.
+- AVVISO SOLO MULTIPLAYER (23/12): giochi solo online (senza Single-player tra le categorie di Steam, o noti come tali) hanno un avviso arancione. Con campagna, storia o co-op narrativo (It Takes Two, Call of Duty) niente avviso.
+- Valutazione degli utenti nello smistamento e nella scheda: Steam (conteggi SteamSpy, etichette con le soglie dello Store) o PlayStation Store (stelle) per i giochi solo PlayStation.
+- Trailer: il primo del gioco su Steam (non l'ultimo, spesso di un'espansione); quando parte si vede intero, sopra i pulsanti.

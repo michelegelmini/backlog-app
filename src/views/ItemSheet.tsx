@@ -1,6 +1,6 @@
 // Scheda di un titolo: stato, coda, voto, date, episodi, note.
 import { useState } from 'react'
-import { horrorRisk, today } from '../engine/merge'
+import { horrorRisk, multiOnly, today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { Cover, fam, hours, Sheet, STATUS, Trailer, where } from '../ui'
@@ -48,6 +48,8 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         </div>
       </div>
       {i.kind === 'game' && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
+      {i.kind === 'game' && multiOnly(i) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
+      {i.kind === 'game' && i.reviews && <p className="score-line"><b>{i.reviews.desc || `${i.reviews.pct}% positive`}</b> <span className="muted small">{i.reviews.src} · {i.reviews.pct}% of {i.reviews.n >= 1000 ? Math.round(i.reviews.n / 1000) + 'k' : i.reviews.n} reviews</span></p>}
       {i.about && <p className="about">{i.about}</p>}
       {(i.kind === 'game' || ['backlog', 'wishlist'].includes(i.status)) && <Trailer i={i} />}
 

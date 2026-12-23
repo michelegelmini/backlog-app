@@ -186,3 +186,15 @@ export function horrorRisk(i: Pick<Item, 'title' | 'about' | 'genres' | 'stags'>
   const w = MILD.exec(text)
   return w ? { level: 'mild', word: w[0].toLowerCase() } : null
 }
+
+// AVVISO SOLO MULTIPLAYER (Michele, 23/12): non gli interessano i giochi solo online; con una campagna vera (es. Call of Duty) niente avviso.
+const MP_CAT = ['Multi-player', 'Online PvP', 'Online Co-op', 'MMO', 'PvP', 'Co-op', 'Cross-Platform Multiplayer']
+const MP_KNOWN = /\b(team fortress|counter-strike|apex legends|overwatch|rainbow six siege|hunt: showdown|chivalry|mordhau|back 4 blood|deathmatch|pubg|fall guys|rocket league|dead by daylight|warframe|destiny 2|the finals|splitgate|naraka|for honor|sea of thieves)\b/i
+export function multiOnly(i: Pick<Item, 'title' | 'modes' | 'stags' | 'about'>): boolean {
+  // campagna in co-op o storia (es. It Takes Two): non è "solo multiplayer"
+  if (i.stags?.some((t) => ['Singleplayer', 'Story Rich', 'Co-op Campaign'].includes(t))) return false
+  if (i.modes?.length) return !i.modes.includes('Single-player') && i.modes.some((m) => MP_CAT.includes(m))
+  if (MP_KNOWN.test(i.title)) return true
+  const top = i.stags?.slice(0, 6) ?? []
+  return top.includes('Massively Multiplayer') && !i.stags?.includes('Singleplayer')
+}
