@@ -20,7 +20,8 @@ export function demoState(): State {
     { id: 'psn-demo3', kind: 'game', title: 'Clair Obscur: Expedition 33', platform: 'ps5', status: 'playing', statusByUser: true, minutes: 1500, lastPlayed: `${y}-12-01` },
     { id: 'man-demo1', kind: 'game', title: 'Super Mario Bros. Wonder', platform: 'switch', status: 'playing', statusByUser: true, minutes: 420, lastPlayed: `${y}-11-20`, genres: ['Platformer'] },
     { id: 'film-1', kind: 'film', title: 'Dune: Part Two', service: 'Cinema', status: 'done', statusByUser: true, finishedAt: `${y}-04-02`, rating: 8, runtime: 166 },
-    { id: 'film-2', kind: 'film', title: 'Oppenheimer', service: 'Prime Video', status: 'backlog', statusByUser: true, runtime: 180, queue: 3 },
+    { id: 'film-2', kind: 'film', title: 'Oppenheimer', service: 'Prime Video', status: 'backlog', statusByUser: true, runtime: 180, queue: 3, watch: { at: `${y}-12-20`, opts: [{ service: 'apple', name: 'Apple TV', type: 'rent', link: 'https://tv.apple.com/' }] } },
+    { id: 'film-3', kind: 'film', title: 'Train Dreams', year: 2025, status: 'backlog', watch: { at: `${y}-12-20`, opts: [{ service: 'netflix', name: 'Netflix', type: 'subscription', link: 'https://www.netflix.com/' }] } },
     { id: 'series-1', kind: 'series', title: 'Severance', service: 'Apple TV+', status: 'playing', statusByUser: true, ep: { seen: 6, total: 10 } },
   ]
   const items = Object.fromEntries(raw.map((i) => [i.id, { ...i, addedAt: `${y}-01-01`, t: 1 } as Item]))
