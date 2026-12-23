@@ -89,6 +89,8 @@ describe('PlayStation', () => {
     expect(isMediaApp('Disney+')).toBe(true)
     expect(isMediaApp('Spotify™')).toBe(true)
     expect(isMediaApp('Nowhere Prophet')).toBe(false)
+    expect(isMediaApp('Max Payne 3')).toBe(false)
+    expect(isMediaApp('Netflix ')).toBe(true)
     expect(isMediaApp('Assassin\'s Creed IV Black Flag')).toBe(false)
   })
   it('piattaforma dal titleId', () => {

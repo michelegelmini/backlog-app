@@ -74,8 +74,9 @@ export const normTitle = (s: string) => s.toLowerCase().replace(/[™®©:’'".
 // ── PlayStation: piattaforma, app non giochi, doppioni ─────────────────────────────
 
 // app multimediali che PSN elenca tra i "giochi"
-const MEDIA = /^(youtube|netflix|spotify|twitch|disney\+?|prime video|amazon prime video|apple tv\+?|dazn|plex|crunchyroll|now|infinity\+?|raiplay|mediaset infinity|paramount\+?|max|hbo max|discovery\+?|tim ?vision|sky go|pluto tv|media player|sharefactory|share factory|ps remote play|playstation vr|playstation plus|ps plus|ps vr2 app|web browser|tv ?& ?video|pornhub)\b/i
-export const isMediaApp = (title: string) => MEDIA.test(title.trim().replace(/[™®]/g, ''))
+const MEDIA = /^(youtube|netflix|spotify|twitch|disney\+?|prime video|amazon prime video|apple tv\+?|dazn|plex|crunchyroll|now|infinity\+?|raiplay|mediaset infinity|paramount\+?|max|hbo max|discovery\+?|tim ?vision|sky go|pluto tv|media player|sharefactory|share factory|ps remote play|playstation vr|playstation plus|ps plus|ps vr2 app|web browser|tv ?& ?video|pornhub)$/i
+// titolo intero, non l'inizio: "Max Payne" o "Nowhere Prophet" sono giochi
+export const isMediaApp = (title: string) => MEDIA.test(title.replace(/[™®]/g, '').replace(/\s+/g, ' ').trim())
 
 // CUSA… = PS4, PPSA… = PS5; altrimenti la categoria o la piattaforma dichiarata
 export function psnPlatform(titleId?: string, hint = ''): Platform {
