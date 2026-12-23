@@ -16,11 +16,16 @@ async function jwt({ p8, keyId, teamId }) {
   return head + '.' + b64url(sig)
 }
 
-/** Manda un avviso a tutti i dispositivi. Restituisce i token da togliere (app disinstallata) e gli errori */
-export async function push(cfg, devices, { title, body, link }) {
-  const auth = 'bearer ' + (await jwt(cfg))
+/** Manda un avviso a tutti i dispositivi. keys: chiavi per ambiente (development = build col cavo, production = TestFlight/App Store, both).
+ *  Restituisce i token da togliere (app disinstallata) e gli errori */
+export async function push(keys, devices, { title, body, link }) {
+  const list = Array.isArray(keys) ? keys : [{ ...keys, env: 'both' }]
+  const auths = {}
   const gone = [], errors = []
   for (const d of devices) {
+    const cfg = list.find((k) => k.env === d.env) ?? list.find((k) => k.env === 'both')
+    if (!cfg) { errors.push(`no Apple key for ${d.env === 'development' ? 'Sandbox' : 'Production'}`); continue }
+    const auth = (auths[cfg.keyId] ??= 'bearer ' + (await jwt(cfg)))
     const r = await fetch(`${HOST[d.env] ?? HOST.production}/3/device/${d.token}`, {
       method: 'POST',
       headers: { authorization: auth, 'apns-topic': d.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' },

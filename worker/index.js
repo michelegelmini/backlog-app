@@ -92,7 +92,9 @@ async function route(request, env) {
     if (pathname === '/api/secret/apns' && request.method === 'POST') {
       if (!body.p8) { await s.setSecret('apns', null); return Response.json({ ok: true }) }
       if (!checkP8(body.p8) || !/^[A-Z0-9]{10}$/.test(body.keyId ?? '') || !/^[A-Z0-9]{10}$/.test(body.teamId ?? '')) return err(400, 'Paste the whole .p8 file, the Key ID and the Team ID (10 letters and digits each)')
-      await s.setSecret('apns', { p8: body.p8.trim(), keyId: body.keyId, teamId: body.teamId })
+      const env = ['development', 'production', 'both'].includes(body.env) ? body.env : 'both'
+      const old = ((await s.secret('apns')) ?? []).filter?.((k) => k.env !== env && env !== 'both') ?? []
+      await s.setSecret('apns', [...old, { p8: body.p8.trim(), keyId: body.keyId, teamId: body.teamId, env }])
       return Response.json({ ok: true })
     }
     if (pathname === '/api/push/register' && request.method === 'POST') {

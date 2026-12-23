@@ -16,7 +16,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [steamKey, setSteamKey] = useState('')
   const [npsso, setNpsso] = useState('')
   const [motn, setMotn] = useState('')
-  const [apns, setApns] = useState({ p8: '', keyId: '', teamId: '' })
+  const [apns, setApns] = useState({ p8: '', keyId: '', teamId: '', env: 'both' })
   const [services, setServices] = useState<string[]>(s.st.services ?? [])
   const [msg, setMsg] = useState<Record<string, string>>({})
   const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
@@ -136,8 +136,13 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
           <summary className="small">Apple key {s.has.apns ? '(saved)' : ''}</summary>
           <label className="field"><span className="lab">Key ID</span><input autoComplete="off" value={apns.keyId} placeholder="10 letters and digits" onChange={(e) => setApns({ ...apns, keyId: e.target.value.trim().toUpperCase() })} /></label>
           <label className="field"><span className="lab">Team ID</span><input autoComplete="off" value={apns.teamId} placeholder="10 letters and digits" onChange={(e) => setApns({ ...apns, teamId: e.target.value.trim().toUpperCase() })} /></label>
+          <label className="field"><span className="lab">Environment of the key</span>
+            <select value={apns.env} onChange={(e) => setApns({ ...apns, env: e.target.value })}>
+              <option value="both">Sandbox & Production</option><option value="development">Sandbox (apps installed from Xcode)</option><option value="production">Production (TestFlight, App Store)</option>
+            </select>
+          </label>
           <label className="field"><span className="lab">Contents of the .p8 file</span><textarea rows={4} autoComplete="off" value={apns.p8} placeholder="-----BEGIN PRIVATE KEY-----" onChange={(e) => setApns({ ...apns, p8: e.target.value })} /></label>
-          <button className="pill soft" disabled={!linked || !apns.p8} onClick={() => run('push', async () => { await call('/api/secret/apns', apns); setApns({ p8: '', keyId: '', teamId: '' }); await pull() })}>Save key</button>
+          <button className="pill soft" disabled={!linked || !apns.p8} onClick={() => run('push', async () => { await call('/api/secret/apns', apns); setApns({ p8: '', keyId: '', teamId: '', env: apns.env }); await pull() })}>Save key</button>
         </details>
         <button className="pill soft" disabled={!linked || !s.has.apns || !s.has.devices} onClick={() => run('push', async () => {
           const r = await call<{ sent: number; errors: string[] }>('/api/push/test', {})
