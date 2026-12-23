@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, fam, safe, Seg, where } from '../ui'
+import { Cover, fam, safe, Seg, where, ytTrailer } from '../ui'
 
 type K = 'watch' | 'games'
 type Opt = NonNullable<Item['watch']>['opts'][number]
@@ -25,6 +25,7 @@ export function Wishlist({ items, mine, open }: { items: Record<string, Item>; m
         <Cover i={i} size="s" />
         <span className="grow"><span className="t">{i.title}</span><span className="muted small">{[i.year, i.kind === 'series' ? 'Series' : null, note].filter(Boolean).join(' · ')}</span></span>
       </button>
+      <a className="chip play" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>▶</a>
       {opts.length > 0 && (
         <span className="wopts">
           {opts.slice(0, 2).map((o) => (

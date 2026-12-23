@@ -72,8 +72,8 @@ ul.rows{list-style:none;margin:0;padding:0}
 .num{width:18px;text-align:center;color:var(--ink3);font-weight:700;font-size:15px}
 
 /* schede */
-.backdrop{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+.backdrop{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:20;overscroll-behavior:contain;touch-action:none}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;will-change:transform;border-radius:16px 16px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 @media (min-width:700px){.backdrop{align-items:center}.sheet{border-radius:16px}}
 @media (prefers-color-scheme:dark){.sheet{background:var(--bg2)}.sheet input,.sheet select,.sheet textarea,.sheet .chip,.sheet .seg{background:var(--bg3)}}
 .sheethead{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:1}
@@ -88,7 +88,7 @@ ul.rows{list-style:none;margin:0;padding:0}
 .stepper{display:flex;align-items:center;gap:16px}
 .stepper button{width:44px;height:44px;border-radius:50%;background:var(--bg2);font-size:22px}
 .triage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0}
-.triage .cov.l{width:170px;margin:6px 0}
+.triage .cov.l{width:120px;margin:4px 0}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:8px}
 .empty{background:var(--bg2);border-radius:16px;padding:20px;margin-top:12px}
 
@@ -147,3 +147,15 @@ ul.rows{list-style:none;margin:0;padding:0}
 .wopts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .wopts .chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);white-space:nowrap}
 .wopts .chip.mine{background:var(--acc);color:#fff}
+
+/* maniglia della scheda (swipe in basso per chiudere) */
+.grab{width:36px;height:5px;border-radius:3px;background:var(--ink3);opacity:.5;margin:8px auto 0}
+@media (min-width:700px){.grab{display:none}}
+.sheet img,.sheet video{max-width:100%}
+.trailer{width:100%}
+.trailer video{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9;margin-top:8px}
+.trailer .btns{justify-content:center}
+.about{font-size:15px;line-height:1.45;color:var(--ink2);text-align:left;margin:6px 0}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.gchip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.wrow .chip.play{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);flex:none}

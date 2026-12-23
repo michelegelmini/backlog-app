@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
-import { Cover, fam, hours, Sheet, STATUS, where } from '../ui'
+import { Cover, fam, hours, Sheet, STATUS, Trailer, where } from '../ui'
 import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
@@ -47,6 +47,8 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
           {i.ext?.psPlus && <p className="muted small">Claimed with PlayStation Plus</p>}
         </div>
       </div>
+      {i.about && <p className="about">{i.about}</p>}
+      {(i.kind === 'game' || ['backlog', 'wishlist'].includes(i.status)) && <Trailer i={i} />}
 
       <div className="field">
         <span className="lab">Status</span>

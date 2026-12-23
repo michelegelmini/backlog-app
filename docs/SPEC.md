@@ -42,3 +42,6 @@
 - Ogni titolo deve avere un'immagine: mai l'iniziale su sfondo neutro. Film e serie: locandina (catalogo streaming, Apple TV, Wikipedia); giochi: Steam o Wikipedia. Va bene qualsiasi locandina, purché del film giusto. Ricerca automatica ogni notte e col pulsante Settings → Covers.
 - Streaming: si segnala solo quando un titolo è in streaming in Italia con un abbonamento (incluso, gratis o canale aggiuntivo), su qualsiasi servizio. Noleggio e acquisto non si segnalano. I suoi abbonamenti servono solo a metterli per primi.
 - Film e serie da vedere si collegano da soli al catalogo (stesso titolo, anno ±1; tra schede uguali quella con più opzioni). Pagina Wishlist: Streaming now, Rent or buy only, Not available in Italy, Not checked yet; poi i giochi in wishlist.
+- Smistamento (Games to sort): ogni gioco mostra generi, descrizione breve e trailer (molti arrivano da Humble Choice e non li conosce). Dati da Steam Store, Wikipedia per i giochi non su Steam; prima i giochi da smistare.
+- Trailer a portata di clic per giochi e film da vedere: video di Steam se c'è, altrimenti ricerca su YouTube.
+- Le schede si chiudono con lo swipe verso il basso e non devono mai scorrere di lato.

@@ -174,7 +174,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
 
       <section className="card">
         <h2>Genres</h2>
-        <p className="muted small">{Object.values(s.items).filter((i) => i.kind === 'game' && i.genres?.length).length} games have genres. They come from the Steam Store, a few at a time (also every night). PlayStation games use the same game on Steam.</p>
+        <p className="muted small">{Object.values(s.items).filter((i) => i.kind === 'game' && i.genres?.length).length} games have genres. Genres, a short description and the trailer come from the Steam Store (Wikipedia for games not on Steam), a few at a time, also every night. Games to sort go first.</p>
         <button className="pill soft" disabled={!linked} onClick={() => run('genres', async () => {
           let done = 0
           for (let k = 0; k < 30; k++) {
@@ -184,7 +184,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
             if (!r.left || !r.done) { await pull(); return r.left ? `${done} done. Steam is busy: try again in a few minutes (${r.left} left).` : `${done} done. All games checked.` }
           }
           await pull(); return `${done} done. Press again to continue.`
-        })}>Fill in genres</button>
+        })}>Fill in genres and descriptions</button>
         {msg.genres && <p className="small">{msg.genres}</p>}
       </section>
 

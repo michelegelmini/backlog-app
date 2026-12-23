@@ -1,5 +1,5 @@
 // Piccoli componenti condivisi.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { family, platformName } from './engine/stats'
 import type { Item, Status } from './engine/types'
 
@@ -25,20 +25,67 @@ export function Cover({ i, size = 'm' }: { i: Item; size?: 's' | 'm' | 'l' }) {
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
     return () => { removeEventListener('keydown', k); document.body.style.overflow = '' }
   }, [onClose])
+  // swipe verso il basso per chiudere (come le schede di iOS): si trascina tutta la scheda quando è in cima
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let y0 = 0, x0 = 0, dy = 0, drag = false, track = false
+    const start = (e: TouchEvent) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; drag = false; track = el.scrollTop <= 0 }
+    const move = (e: TouchEvent) => {
+      if (!track) return
+      const d = e.touches[0].clientY - y0
+      if (!drag && (d < 6 || Math.abs(e.touches[0].clientX - x0) > d)) { if (d < 0 || Math.abs(e.touches[0].clientX - x0) > 10) track = false; return }
+      drag = true
+      e.preventDefault()
+      dy = Math.max(0, d)
+      el.style.transition = 'none'
+      el.style.transform = `translateY(${dy}px)`
+    }
+    const end = () => {
+      if (!drag) return
+      el.style.transition = 'transform .25s ease'
+      if (dy > 110) { el.style.transform = 'translateY(100%)'; setTimeout(onClose, 200) } else el.style.transform = ''
+      drag = false
+    }
+    el.addEventListener('touchstart', start, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', end)
+    el.addEventListener('touchcancel', end)
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end) }
+  }, [onClose])
   return (
-    <div className="backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div className="backdrop" onClick={onClose} onTouchMove={(e) => e.target === e.currentTarget && e.preventDefault()}>
+      <div ref={ref} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" aria-hidden="true" />
         <div className="sheethead">
           <strong>{title}</strong>
           <button className="textbtn" onClick={onClose}>Done</button>
         </div>
         {children}
+      </div>
+    </div>
+  )
+}
+
+// trailer: il video di Steam se c'è, altrimenti la ricerca su YouTube (giochi e film)
+export const ytTrailer = (i: Item) => `https://www.youtube.com/results?search_query=${encodeURIComponent([i.title, i.year, i.kind === 'game' ? 'game' : '', 'trailer'].filter(Boolean).join(' '))}`
+export function Trailer({ i }: { i: Item }) {
+  const [play, setPlay] = useState(false)
+  useEffect(() => setPlay(false), [i.id])
+  const v = safe(i.trailer)
+  return (
+    <div className="trailer">
+      {v && play ? <video src={v} controls autoPlay playsInline /> : null}
+      <div className="btns">
+        {v && !play && <button className="pill soft" onClick={() => setPlay(true)}>▶ Trailer</button>}
+        <a className={v ? 'pill ghost' : 'pill soft'} href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">{v ? 'More on YouTube' : '▶ Trailer on YouTube'}</a>
       </div>
     </div>
   )
