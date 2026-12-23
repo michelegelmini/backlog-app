@@ -158,26 +158,31 @@ export function cleanupPsn(items: Record<string, Item>, imported: Imported[], t 
 // AVVISO HORROR (Michele, 23/12): non gestisce horror e splatter (il massimo è stato The Last of Us Parte I).
 // Prima i tag degli utenti di Steam (i più affidabili), poi un elenco di titoli noti, poi le parole nella descrizione.
 // strong = quasi certamente horror o splatter; mild = temi cupi da controllare (zombie, tensione…)
-const TAG_STRONG = ['Horror', 'Survival Horror', 'Psychological Horror', 'Gore', 'Lovecraftian', 'Cosmic Horror']
-const TAG_MILD = ['Zombies', 'Blood', 'Dark', 'Thriller', 'Supernatural', 'Violent']
+// tag: [nome, posizione massima per l'avviso forte, posizione massima per quello lieve] (i tag di Steam sono in ordine di voti)
+const TAGS: [string, number, number][] = [['Horror', 6, 12], ['Survival Horror', 6, 12], ['Cosmic Horror', 6, 12], ['Lovecraftian', 4, 10], ['Psychological Horror', 3, 10], ['Gore', 3, 8], ['Zombies', 0, 8], ['Blood', 0, 5], ['Thriller', 0, 5], ['Supernatural', 0, 5]]
 const KNOWN_STRONG = /\b(callisto protocol|dark pictures|little hope|man of medan|house of ashes|amanda the adventurer|scp|buddy simulator|outlast|resident evil|silent hill|dead space|until dawn|alan wake|layers of fear|doom( eternal)?|prodeus|boltgun|evil within|five nights)\b/i
-const KNOWN_MILD = /\b(last of us|back 4 blood|hunt: showdown|ghostwire|metro (exodus|2033|last light)|a plague tale|inside|bioshock|dying light|days gone|limbo)\b/i
-const KNOWN_SAFE = /\b(chivalry|mordhau|ghostrunner|total war|unpacking|team fortress|the long dark|monkey island|like a dragon|rogue lords)\b/i
+const KNOWN_MILD = /\b(last of us|back 4 blood|hunt: showdown|ghostwire|metro (exodus|2033|last light)|a plague tale|inside|bioshock|dying light|days gone|limbo|stray|subnautica|call of the sea|beacon pines|outer wilds|maneater|evil west|half-life|remnant: from the ashes|corpse keeper|soulstice)\b/i
+// giochi segnalati per sbaglio dai tag o dalle parole (spade, comicità, azione senza horror)
+const KNOWN_SAFE = /\b(chivalry|mordhau|ghostrunner|total war|unpacking|team fortress|the long dark|monkey island|like a dragon|rogue lords|stanley parable|getting over it|jackbox|sifu|sleeping dogs|hitman|no more heroes|trover|disciples|ultimate epic battle|just die already|pumpkin jack|aragami|raji|tails noir)\b/i
 const STRONG = /\b(horror|splatter|gore|gory|terrifying|jump ?scares?|dismember\w*|blood-?soaked|grotesque)\b/i
 const MILD = /\b(zombies?|undead|haunted|haunting|creepy|scary|nightmares?|dread|eldritch|lovecraft\w*|demonic|disturbing|macabre)\b/i
 export function horrorRisk(i: Pick<Item, 'title' | 'about' | 'genres' | 'stags'>): { level: 'strong' | 'mild'; word: string } | null {
-  const tag = (list: string[]) => i.stags?.slice(0, 12).find((t) => list.includes(t))
-  const ts = tag(TAG_STRONG)
-  if (ts) return { level: 'strong', word: ts.toLowerCase() }
+  // prima i titoli noti (valgono più dei tag), poi i tag secondo la loro posizione, poi le parole nella descrizione
+  if (KNOWN_SAFE.test(i.title)) return null
   if (KNOWN_STRONG.test(i.title)) return { level: 'strong', word: 'known horror' }
   if (KNOWN_MILD.test(i.title)) return { level: 'mild', word: 'known dark game' }
-  if (KNOWN_SAFE.test(i.title)) return null
-  const tm = tag(TAG_MILD.filter((t) => t !== 'Dark' && t !== 'Violent'))
+  let mild: string | undefined
+  for (const [t, s, m] of TAGS) {
+    const k = i.stags?.indexOf(t) ?? -1
+    if (k < 0) continue
+    if (k < s) return { level: 'strong', word: t.toLowerCase() }
+    if (k < m) mild ??= t.toLowerCase()
+  }
   // descrizione senza le negazioni ("no zombies")
   const text = [i.title, ...(i.genres ?? []), (i.about ?? '').replace(/\bno (zombies?|monsters?)\b/gi, '')].join(' · ')
-  const s = STRONG.exec(text)
-  if (s) return { level: 'strong', word: s[0].toLowerCase() }
-  if (tm) return { level: 'mild', word: tm.toLowerCase() }
-  const m = MILD.exec(text)
-  return m ? { level: 'mild', word: m[0].toLowerCase() } : null
+  const st = STRONG.exec(text)
+  if (st && !i.stags?.length) return { level: 'strong', word: st[0].toLowerCase() }
+  if (st || mild) return { level: 'mild', word: (mild ?? st![0]).toLowerCase() }
+  const w = MILD.exec(text)
+  return w ? { level: 'mild', word: w[0].toLowerCase() } : null
 }

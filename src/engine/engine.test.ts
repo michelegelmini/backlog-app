@@ -288,5 +288,8 @@ describe('avviso horror', () => {
     expect(horrorRisk({ title: 'Mystery Game', stags: ['Adventure', 'Horror'] })?.level).toBe('strong')
     expect(horrorRisk({ title: 'The Callisto Protocol' })?.level).toBe('strong')
     expect(horrorRisk({ title: 'The Last of Us Part II' })?.level).toBe('mild')
+    expect(horrorRisk({ title: 'Chivalry 2', stags: ['Gore', 'Medieval'] })).toBeNull()
+    expect(horrorRisk({ title: 'Brawler X', stags: ['Action', 'Beat em up', 'Fighting', 'Gore'] })?.level).toBe('mild')
+    expect(horrorRisk({ title: 'Walk Sim', stags: ['Indie', 'Story Rich', 'Atmospheric', 'Psychological Horror'] })?.level).toBe('mild')
   })
 })
