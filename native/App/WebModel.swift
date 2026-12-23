@@ -18,6 +18,11 @@ final class WebModel: NSObject, ObservableObject {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(files, forURLScheme: WebFiles.scheme)
         config.websiteDataStore = .default()
+        // trailer: parte al tocco su ▶ e resta dentro la scheda
+        config.mediaTypesRequiringUserActionForPlayback = []
+        #if os(iOS)
+        config.allowsInlineMediaPlayback = true
+        #endif
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "backlog")
