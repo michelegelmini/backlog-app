@@ -192,8 +192,11 @@ const MP_CAT = ['Multi-player', 'Online PvP', 'Online Co-op', 'MMO', 'PvP', 'Co-
 const MP_KNOWN = /\b(team fortress|counter-strike|apex legends|overwatch|rainbow six siege|hunt: showdown|chivalry|mordhau|back 4 blood|deathmatch|pubg|fall guys|rocket league|dead by daylight|warframe|destiny 2|the finals|splitgate|naraka|for honor|sea of thieves)\b/i
 export function multiOnly(i: Pick<Item, 'title' | 'modes' | 'stags' | 'about'>): boolean {
   // campagna in co-op o storia (es. It Takes Two): non è "solo multiplayer"
-  if (i.stags?.some((t) => ['Singleplayer', 'Story Rich', 'Co-op Campaign'].includes(t))) return false
-  if (i.modes?.length) return !i.modes.includes('Single-player') && i.modes.some((m) => MP_CAT.includes(m))
+  if (i.stags?.some((t) => ['Story Rich', 'Co-op Campaign'].includes(t))) return false
+  // le categorie dello Store valgono più del tag "Singleplayer" degli utenti (Hell Let Loose ce l'ha); solo in locale, sullo stesso schermo: niente avviso
+  if (i.modes?.includes('Single-player')) return false
+  if (i.modes?.some((m) => MP_CAT.includes(m))) return i.modes.some((m) => /online|mmo/i.test(m)) || !i.modes.some((m) => /split screen/i.test(m))
+  if (!i.modes?.length && i.stags?.includes('Singleplayer')) return false
   if (MP_KNOWN.test(i.title)) return true
   const top = i.stags?.slice(0, 6) ?? []
   return top.includes('Massively Multiplayer') && !i.stags?.includes('Singleplayer')
