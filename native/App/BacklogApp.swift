@@ -4,6 +4,13 @@ import SwiftUI
 @main
 struct BacklogApp: App {
     @StateObject private var session = Session()
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    #else
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    #endif
+
+    init() { Push.shared.start() }
 
     var body: some Scene {
         #if os(macOS)

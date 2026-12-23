@@ -67,6 +67,8 @@ extension WebModel: WKScriptMessageHandlerWithReply {
                 guard let name = body["name"] as? String, let content = body["content"] as? String else { return (nil, "Invalid request") }
                 try FileSaver.save(name: name, content: content, from: webView)
                 return (NSNull(), nil)
+            case "pushEnable":
+                return (try await Push.shared.enable(), nil)
             default:
                 return (nil, "Unknown request")
             }

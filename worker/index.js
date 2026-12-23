@@ -3,6 +3,7 @@ import { search } from './search.js'
 import { psnGames, refresh, tokensFromNpsso } from './psn.js'
 import { steamGames } from './steam.js'
 import { watchSearch } from './streaming.js'
+import { checkP8 } from './apns.js'
 
 export { BacklogState } from './state.js'
 
@@ -88,6 +89,19 @@ async function route(request, env) {
     }
     if (pathname === '/api/watch/link' && request.method === 'POST') return Response.json(await s.linkWatch(String(body.id ?? ''), body.motnId ? String(body.motnId) : ''))
     if (pathname === '/api/watch/check' && request.method === 'POST') return Response.json(await s.watchCheck(20))
+    if (pathname === '/api/secret/apns' && request.method === 'POST') {
+      if (!body.p8) { await s.setSecret('apns', null); return Response.json({ ok: true }) }
+      if (!checkP8(body.p8) || !/^[A-Z0-9]{10}$/.test(body.keyId ?? '') || !/^[A-Z0-9]{10}$/.test(body.teamId ?? '')) return err(400, 'Paste the whole .p8 file, the Key ID and the Team ID (10 letters and digits each)')
+      await s.setSecret('apns', { p8: body.p8.trim(), keyId: body.keyId, teamId: body.teamId })
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/push/register' && request.method === 'POST') {
+      const d = { token: String(body.token ?? ''), env: body.env === 'development' ? 'development' : 'production', platform: body.platform === 'macos' ? 'macos' : 'ios', topic: String(body.topic ?? '') }
+      if (!/^[0-9a-f]{32,200}$/.test(d.token) || !/^[A-Za-z0-9.-]{3,100}$/.test(d.topic)) return err(400, 'Invalid device')
+      await s.addDevice(d)
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/push/test' && request.method === 'POST') return Response.json(await s.notify({ title: 'Backlog', body: 'Notifications work. You will hear from me when a film arrives on your services.' }))
     if (pathname === '/api/alerts/clear' && request.method === 'POST') { await s.clearAlerts(); return Response.json({ ok: true }) }
     if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
   } catch (e) {

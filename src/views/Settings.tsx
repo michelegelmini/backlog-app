@@ -1,7 +1,7 @@
 // Impostazioni: chiave di sincronizzazione, Steam, PlayStation, backup.
 import { useState } from 'react'
 import type { State } from '../store'
-import { isNative, nativeSaveFile } from '../native'
+import { isNative, nativePushEnable, nativeSaveFile } from '../native'
 import { call, linkDevice, syncKey, unlinkDevice } from '../store'
 import { applyFile, parseFile } from '../engine/fileimport'
 import type { Item } from '../engine/types'
@@ -16,6 +16,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [steamKey, setSteamKey] = useState('')
   const [npsso, setNpsso] = useState('')
   const [motn, setMotn] = useState('')
+  const [apns, setApns] = useState({ p8: '', keyId: '', teamId: '' })
   const [services, setServices] = useState<string[]>(s.st.services ?? [])
   const [msg, setMsg] = useState<Record<string, string>>({})
   const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
@@ -118,6 +119,31 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
           })}>Check now</button>
         </div>
         {msg.watch && <p className="small">{msg.watch}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Notifications</h2>
+        <p className="muted small">Alerts on iPhone and Mac when a film or series you want to watch arrives on your services. {s.has.apns ? 'Apple key saved.' : 'Needs an Apple Push Notifications key (.p8) from your Apple Developer account, pasted here once.'} {s.has.devices ? `${s.has.devices} device${s.has.devices === 1 ? '' : 's'} registered.` : ''}</p>
+        {isNative && (
+          <button className="pill" disabled={!linked} onClick={() => run('push', async () => {
+            const d = await nativePushEnable()
+            await call('/api/push/register', d)
+            try { localStorage.setItem('backlog.push', 'on') } catch { /* niente */ }
+            await pull(); return 'This device will get notifications'
+          })}>Turn on for this device</button>
+        )}
+        <details>
+          <summary className="small">Apple key {s.has.apns ? '(saved)' : ''}</summary>
+          <label className="field"><span className="lab">Key ID</span><input autoComplete="off" value={apns.keyId} placeholder="10 letters and digits" onChange={(e) => setApns({ ...apns, keyId: e.target.value.trim().toUpperCase() })} /></label>
+          <label className="field"><span className="lab">Team ID</span><input autoComplete="off" value={apns.teamId} placeholder="10 letters and digits" onChange={(e) => setApns({ ...apns, teamId: e.target.value.trim().toUpperCase() })} /></label>
+          <label className="field"><span className="lab">Contents of the .p8 file</span><textarea rows={4} autoComplete="off" value={apns.p8} placeholder="-----BEGIN PRIVATE KEY-----" onChange={(e) => setApns({ ...apns, p8: e.target.value })} /></label>
+          <button className="pill soft" disabled={!linked || !apns.p8} onClick={() => run('push', async () => { await call('/api/secret/apns', apns); setApns({ p8: '', keyId: '', teamId: '' }); await pull() })}>Save key</button>
+        </details>
+        <button className="pill soft" disabled={!linked || !s.has.apns || !s.has.devices} onClick={() => run('push', async () => {
+          const r = await call<{ sent: number; errors: string[] }>('/api/push/test', {})
+          return r.errors.length ? `Sent ${r.sent}, problems: ${r.errors.join(', ')}` : `Test sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`
+        })}>Send a test</button>
+        {msg.push && <p className="small">{msg.push}</p>}
       </section>
 
       <section className="card">

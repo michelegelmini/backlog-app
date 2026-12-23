@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
 import { watchCheck, watchOf } from './streaming.js'
+import { push } from './apns.js'
 import { cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -15,12 +16,12 @@ export class BacklogState extends DurableObject {
   async getAll() {
     const s = this.ctx.storage
     const snaps = [...(await s.list({ prefix: 'snap:' }))].map(([, v]) => v)
-    const sec = await s.get(['sec:steamKey', 'sec:psnRefresh', 'sec:motnKey'])
+    const sec = await s.get(['sec:steamKey', 'sec:psnRefresh', 'sec:motnKey', 'sec:apns', 'sec:devices'])
     return {
       items: await this.items(),
       st: (await s.get('st')) ?? {},
       snaps,
-      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: sec.has('sec:motnKey') },
+      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: sec.has('sec:motnKey'), apns: sec.has('sec:apns'), devices: (sec.get('sec:devices') ?? []).length },
     }
   }
 
@@ -45,7 +46,7 @@ export class BacklogState extends DurableObject {
   }
 
   async setSecret(name, value) {
-    if (!['steamKey', 'psnRefresh', 'motnKey'].includes(name)) throw new Error('bad secret')
+    if (!['steamKey', 'psnRefresh', 'motnKey', 'apns', 'devices'].includes(name)) throw new Error('bad secret')
     if (value) await this.ctx.storage.put('sec:' + name, value)
     else await this.ctx.storage.delete('sec:' + name)
   }
@@ -94,8 +95,26 @@ export class BacklogState extends DurableObject {
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
-    if (alerts.length) await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
+    if (alerts.length) {
+      await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
+      for (const a of alerts) await this.notify({ title: `${a.title} is now on ${a.service}`, body: 'From your watchlist. Tap to open it.', link: a.link }).catch(() => {})
+    }
     return { checked: Object.keys(patch).length, alerts }
+  }
+
+  // dispositivi con l'app vera che ricevono le notifiche
+  async addDevice(d) {
+    const list = ((await this.secret('devices')) ?? []).filter((x) => x.token !== d.token)
+    await this.setSecret('devices', [...list, { ...d, at: today() }].slice(-10))
+  }
+
+  async notify(msg) {
+    const cfg = await this.secret('apns'), devices = (await this.secret('devices')) ?? []
+    if (!cfg) throw new Error('Notifications: paste the Apple key in Settings')
+    if (!devices.length) throw new Error('Notifications: turn them on in the Backlog app on your iPhone or Mac')
+    const { gone, errors } = await push(cfg, devices, msg)
+    if (gone.length) await this.setSecret('devices', devices.filter((d) => !gone.includes(d.token)))
+    return { sent: devices.length - gone.length - errors.length, errors }
   }
 
   async clearAlerts() {

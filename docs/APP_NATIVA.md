@@ -24,3 +24,7 @@ Workflow `.github/workflows/app-nativa.yml` (Actions → "App iPhone e Mac" → 
 
 ## Per un'eventuale versione pubblica (da valutare)
 Già pronto: niente dati o account nel codice, server indicato dall'utente. Mancherebbero: account per più utenti invece della chiave unica, informativa privacy, licenze dei dati (PSN non ufficiale, TMDB/iTunes), funzioni da app vera oltre al sito (widget, notifiche).
+
+## Notifiche (dal 23/12)
+- `native/App/Push.swift`: permesso, token del dispositivo, apertura del link toccando l'avviso. Entitlement `aps-environment` in `iOS.entitlements` e `Mac.entitlements` (Xcode mette "production" da solo nelle build per TestFlight).
+- Il server (`worker/apns.js`) firma il token JWT con la chiave .p8 e invia a Apple.

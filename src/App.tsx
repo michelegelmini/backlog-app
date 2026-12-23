@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, setSyncKey, useBacklog } from './store'
 import { Icon } from './ui'
+import { isNative, nativePushEnable } from './native'
 import { AddSheet } from './views/AddSheet'
 import { ItemSheet } from './views/ItemSheet'
 import { Library } from './views/Library'
@@ -27,6 +28,13 @@ export default function App() {
   const items = useMemo(() => Object.fromEntries(Object.entries(s.items).filter(([, i]) => !i.deleted)), [s.items])
   const open = openId ? items[openId] : null
   // "N" (e ⌘N nell'app per Mac) apre l'aggiunta di un titolo, se non si sta scrivendo
+  // app vera: a ogni avvio si aggiorna il token delle notifiche (Apple può cambiarlo)
+  useEffect(() => {
+    let on = false
+    try { on = localStorage.getItem('backlog.push') === 'on' } catch { /* niente */ }
+    if (isNative && on) nativePushEnable().then((d) => call('/api/push/register', d)).catch(() => {})
+  }, [])
+
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null

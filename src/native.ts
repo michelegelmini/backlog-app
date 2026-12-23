@@ -1,7 +1,7 @@
 // Ponte con l'app per iPhone e Mac (cartella native/). Nel sito `isNative` è false già in compilazione, quindi non cambia nulla.
 export const isNative = import.meta.env.MODE === 'native'
 
-type Request = { type: 'saveFile'; name: string; content: string }
+type Request = { type: 'saveFile'; name: string; content: string } | { type: 'pushEnable' }
 interface Bridge { webkit?: { messageHandlers?: { backlog?: { postMessage: (m: Request) => Promise<unknown> } } } }
 
 function call(m: Request): Promise<unknown> {
@@ -11,3 +11,7 @@ function call(m: Request): Promise<unknown> {
 
 /** Condividi/salva su iPhone, finestra Save su Mac */
 export const nativeSaveFile = (name: string, content: string) => call({ type: 'saveFile', name, content })
+
+export interface PushReg { token: string; env: 'development' | 'production'; platform: 'ios' | 'macos'; topic: string }
+/** Notifiche Apple: chiede il permesso e restituisce il token del dispositivo */
+export const nativePushEnable = () => call({ type: 'pushEnable' }) as Promise<PushReg>
