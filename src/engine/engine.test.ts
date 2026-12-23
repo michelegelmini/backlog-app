@@ -111,21 +111,34 @@ describe('PlayStation', () => {
     expect(ac.cover).toBe('https://x/c.jpg')
     expect(ac.ext?.psPlus).toBe(true)
   })
-  it('pulizia: doppioni senza ore e app spariscono, le scelte di Michele restano', () => {
+  it('pulizia: ciò che l\'import non manda più sparisce, le scelte di Michele restano', () => {
     const base = { kind: 'game' as const, status: 'backlog' as const, addedAt: '2026-12-22', t: 0 }
     const items: Record<string, Item> = {
-      'psn-1': { ...base, id: 'psn-1', title: 'AC', platform: 'other', minutes: 100, ext: { psnTitleId: 'CUSA1_00' } },
+      'psn-1': { ...base, id: 'psn-1', title: 'AC™', platform: 'other', minutes: 100, ext: { psnTitleId: 'CUSA1_00' } },
       'psn-dup': { ...base, id: 'psn-dup', title: 'AC', platform: 'ps4', minutes: 0 },
       'psn-yt': { ...base, id: 'psn-yt', title: 'YouTube', platform: 'ps5', minutes: 900 },
       'psn-mine': { ...base, id: 'psn-mine', title: 'X', platform: 'ps5', minutes: 0, statusByUser: true },
       'steam-1': { ...base, id: 'steam-1', title: 'AC', platform: 'steam', minutes: 0 },
     }
-    const c = cleanupPsn(items, new Set(['psn-1']), 9)
+    const c = cleanupPsn(items, [g({ id: 'psn-1', title: 'AC', platform: 'ps4', minutes: 100 })], 9)
     expect(c['psn-dup'].deleted).toBe(true)
     expect(c['psn-yt'].deleted).toBe(true)
     expect(c['psn-mine']).toBeUndefined()
     expect(c['steam-1']).toBeUndefined()
     expect(c['psn-1'].platform).toBe('ps4')
+    expect(c['psn-1'].title).toBe('AC')
+    expect(cleanupPsn(items, [], 9)).toEqual({})
+  })
+  it('doppioni con lo stesso codice ma titolo diverso, PS4 + PS5, contenuti extra', () => {
+    const out = dedupePsn([
+      g({ id: 'psn-201930', title: 'Grand Theft Auto V (PlayStation®5)', platform: 'ps4', minutes: 1152, ext: { psnTitleId: 'CUSA00411_00' } }),
+      g({ id: 'psn-CUSA00411_00', title: 'Grand Theft Auto V', platform: 'ps4', minutes: 0, ext: { psnTitleId: 'CUSA00411_00' } }),
+      g({ id: 'psn-CUSA16746_00', title: 'It Takes Two', platform: 'ps4', minutes: 0, ext: { psnTitleId: 'CUSA16746_00' } }),
+      g({ id: 'psn-PPSA02343_00', title: 'It Takes Two', platform: 'ps5', minutes: 0, ext: { psnTitleId: 'PPSA02343_00' } }),
+      g({ id: 'psn-234689', title: 'It Takes Two PS4™ e PS5™', platform: 'ps5', minutes: 606, ext: { psnTitleId: 'PPSA02343_00' } }),
+      g({ id: 'psn-CUSA18353_00', title: 'Ghost of Tsushima - Contenuti extra', platform: 'ps4', minutes: 0 }),
+    ])
+    expect(out.map((x) => [x.id, x.title, x.minutes])).toEqual([['psn-201930', 'Grand Theft Auto V', 1152], ['psn-234689', 'It Takes Two', 606]])
   })
 })
 

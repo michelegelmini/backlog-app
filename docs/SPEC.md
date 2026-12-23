@@ -25,3 +25,4 @@
 - PSN: niente doppioni. Lo stesso gioco arriva sia dalla cronologia (con le ore) sia dalla libreria acquistata/PS Plus (senza ore): si tiene una voce sola per titolo, quella con le ore, prendendo la copertina dall'altra. Al prossimo import PSN i doppioni già entrati spariscono (solo quelli senza ore e senza una scelta di Michele).
 - PSN: le app multimediali (YouTube, Netflix, Spotify, Disney+, ecc.) non sono giochi e non si importano.
 - PSN: PS4/PS5 si riconosce dal codice del titolo (CUSA = PS4, PPSA = PS5).
+- PSN (23/12, dai dati veri: 110 voci per ~62 giochi): i doppioni si uniscono prima per codice del titolo (CUSA…/PPSA…), poi per titolo (anche "It Takes Two PS4™ e PS5™" = "It Takes Two"). Titoli mostrati senza ™ ® e senza "(PlayStation®5)". Via anche i contenuti extra (es. "Contenuti extra", colonne sonore, temi). Ogni import PSN manda tutta la libreria: un titolo psn- che non arriva più si toglie, salvo quelli a cui Michele ha dato uno stato.

@@ -54,7 +54,7 @@ export class BacklogState extends DurableObject {
     const items = await this.items()
     const changed = mergeImport(items, imported)
     // PSN: toglie doppioni e app rimasti da import precedenti
-    if (source === 'psn') Object.assign(changed, cleanupPsn({ ...items, ...changed }, new Set(imported.map((g) => g.id))))
+    if (source === 'psn') Object.assign(changed, cleanupPsn({ ...items, ...changed }, imported))
     await this.putItems(changed)
     const st = (await this.ctx.storage.get('st')) ?? {}
     await this.ctx.storage.put('st', { ...st, lastImport: { ...st.lastImport, [source]: new Date().toISOString() } })

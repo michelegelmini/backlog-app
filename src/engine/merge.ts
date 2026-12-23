@@ -71,14 +71,26 @@ export function isoDurationToMinutes(s?: string): number {
 }
 
 // titolo per confronti (doppioni tra PS4 e PS5, ™ ®, maiuscole)
-export const normTitle = (s: string) => s.toLowerCase().replace(/[™®©:’'".,!?\-–—]/g, ' ').replace(/\b(ps4|ps5|playstation ?[45]|edition|remastered|director s cut)\b/g, ' ').replace(/\s+/g, ' ').trim()
+export const normTitle = (s: string) => s.toLowerCase()
+  .replace(/[™®©:’'".,!?()[\]\-–—]/g, ' ')
+  .replace(/\b(ps4|ps5|playstation ?[45])( (e|and|&) (ps4|ps5|playstation ?[45]))?\b/g, ' ')
+  .replace(/\b(edition|remastered|director s cut)\b/g, ' ')
+  .replace(/\s+/g, ' ').trim()
+
+// titolo da mostrare: senza ™ ® e senza "(PlayStation®5)" o "PS4™ e PS5™" in fondo
+export const cleanPsnTitle = (s: string) => s.replace(/[™®]/g, '')
+  .replace(/\s*\(?(ps4|ps5|playstation ?[45])( (e|and|&) (ps4|ps5|playstation ?[45]))?\)?\s*$/i, '')
+  .replace(/\s+/g, ' ').trim()
 
 // ── PlayStation: piattaforma, app non giochi, doppioni ─────────────────────────────
 
 // app multimediali che PSN elenca tra i "giochi"
 const MEDIA = /^(youtube|netflix|spotify|twitch|disney\+?|prime video|amazon prime video|apple tv\+?|dazn|plex|crunchyroll|now|infinity\+?|raiplay|mediaset infinity|paramount\+?|max|hbo max|discovery\+?|tim ?vision|sky go|pluto tv|media player|sharefactory|share factory|ps remote play|playstation vr|playstation plus|ps plus|ps vr2 app|web browser|tv ?& ?video|pornhub)$/i
+// contenuti aggiuntivi che PSN elenca come titoli a sé
+const EXTRA = /(contenuti extra|contenuto extra|extra content|bonus content|soundtrack|colonna sonora|season pass|expansion pass|\bdlc\b|avatar|tema dinamico|dynamic theme)/i
 // titolo intero, non l'inizio: "Max Payne" o "Nowhere Prophet" sono giochi
 export const isMediaApp = (title: string) => MEDIA.test(title.replace(/[™®]/g, '').replace(/\s+/g, ' ').trim())
+export const isNotGame = (title: string) => isMediaApp(title) || EXTRA.test(title)
 
 // CUSA… = PS4, PPSA… = PS5; altrimenti la categoria o la piattaforma dichiarata
 export function psnPlatform(titleId?: string, hint = ''): Platform {
@@ -87,35 +99,52 @@ export function psnPlatform(titleId?: string, hint = ''): Platform {
   return /ps5/i.test(hint) ? 'ps5' : /ps4/i.test(hint) ? 'ps4' : 'other'
 }
 
-// unisce le voci PSN con lo stesso titolo (es. versione giocata e copia in libreria): tiene quella con più ore
-export function dedupePsn(list: Imported[]): Imported[] {
-  const by = new Map<string, Imported>()
-  for (const g of list) {
-    if (isMediaApp(g.title)) continue
-    const k = normTitle(g.title)
-    const o = by.get(k)
-    if (!o) { by.set(k, g); continue }
-    const [keep, other] = (g.minutes > o.minutes || (g.minutes === o.minutes && !o.lastPlayed && g.lastPlayed)) ? [g, o] : [o, g]
-    by.set(k, {
-      ...keep,
-      minutes: keep.minutes,
-      platform: keep.platform === 'ps5' || other.platform === 'ps5' ? 'ps5' : keep.platform === 'other' ? other.platform : keep.platform,
-      cover: keep.cover ?? other.cover,
-      lastPlayed: [keep.lastPlayed, other.lastPlayed].filter(Boolean).sort().pop(),
-      ext: { ...other.ext, ...keep.ext, psPlus: keep.ext?.psPlus ?? other.ext?.psPlus },
-    })
+const shorter = (a: string, b: string) => (cleanPsnTitle(b).length < cleanPsnTitle(a).length ? b : a)
+
+function joinPsn(o: Imported, g: Imported): Imported {
+  const [keep, other] = (g.minutes > o.minutes || (g.minutes === o.minutes && !o.lastPlayed && g.lastPlayed)) ? [g, o] : [o, g]
+  return {
+    ...keep,
+    title: cleanPsnTitle(shorter(keep.title, other.title)),
+    platform: keep.platform === 'ps5' || other.platform === 'ps5' ? 'ps5' : keep.platform === 'other' ? other.platform : keep.platform,
+    cover: keep.cover ?? other.cover,
+    lastPlayed: [keep.lastPlayed, other.lastPlayed].filter(Boolean).sort().pop(),
+    ext: { ...other.ext, ...keep.ext, psPlus: keep.ext?.psPlus ?? other.ext?.psPlus },
   }
-  return [...by.values()]
 }
 
-// pulizia della libreria già importata: toglie app e doppioni PSN (che il nuovo import non manda più), corregge la piattaforma
-export function cleanupPsn(items: Record<string, Item>, keepIds: Set<string>, t = Date.now()): Record<string, Item> {
+function groupBy(list: Imported[], key: (g: Imported) => string | undefined): Imported[] {
+  const by = new Map<string, Imported>(), out: Imported[] = []
+  for (const g of list) {
+    const k = key(g)
+    if (!k) { out.push(g); continue }
+    const o = by.get(k)
+    by.set(k, o ? joinPsn(o, g) : g)
+  }
+  return [...out, ...by.values()]
+}
+
+// un gioco una volta sola: prima per codice del titolo (versione giocata + copia in libreria), poi per titolo (PS4 + PS5).
+// Tiene la voce con più ore, il titolo più pulito e la copertina dell'altra; via app e contenuti extra.
+export function dedupePsn(list: Imported[]): Imported[] {
+  const games = list.filter((g) => !isNotGame(g.title)).map((g) => ({ ...g, title: cleanPsnTitle(g.title) }))
+  const byCode = groupBy(games, (g) => g.ext?.psnTitleId?.replace(/_\d+$/, ''))
+  return groupBy(byCode, (g) => normTitle(g.title))
+}
+
+// pulizia della libreria già importata. Ogni import PSN manda tutto: un titolo psn- che non c'è più è un doppione,
+// un'app o un contenuto extra e si toglie (se Michele non ne ha scelto lo stato). Corregge anche titolo e piattaforma.
+export function cleanupPsn(items: Record<string, Item>, imported: Imported[], t = Date.now()): Record<string, Item> {
   const changed: Record<string, Item> = {}
+  if (!imported.length) return changed
+  const keep = new Map(imported.map((g) => [g.id, g]))
   for (const i of Object.values(items)) {
     if (!i.id.startsWith('psn-') || i.deleted) continue
-    if (!keepIds.has(i.id) && !i.statusByUser && (isMediaApp(i.title) || !i.minutes)) { changed[i.id] = { ...i, deleted: true, t }; continue }
-    const p = psnPlatform(i.ext?.psnTitleId, i.platform)
-    if (i.platform === 'other' && p !== 'other') changed[i.id] = { ...i, platform: p, t }
+    const g = keep.get(i.id)
+    if (!g) { if (!i.statusByUser) changed[i.id] = { ...i, deleted: true, t }; continue }
+    const platform = i.platform === 'other' ? (g.platform !== 'other' ? g.platform : psnPlatform(i.ext?.psnTitleId)) : i.platform
+    const title = cleanPsnTitle(i.title) !== i.title ? g.title : i.title
+    if (platform !== i.platform || title !== i.title) changed[i.id] = { ...i, platform, title, t }
   }
   return changed
 }
