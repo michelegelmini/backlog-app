@@ -1,6 +1,6 @@
 // Statistiche dell'anno: ore per mese e piattaforma (dalle istantanee), finiti, backlog.
 import { useMemo, useState } from 'react'
-import { platformName, playInYear, summary } from '../engine/stats'
+import { platformName, playWithEstimate, summary } from '../engine/stats'
 import type { Item, Platform, Snapshot } from '../engine/types'
 import { Cover, hours } from '../ui'
 
@@ -15,7 +15,7 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
     return [...ys].sort((a, b) => b - a)
   }, [items, snaps])
   const [year, setYear] = useState(years[0])
-  const play = useMemo(() => playInYear(snaps, items, year), [snaps, items, year])
+  const play = useMemo(() => playWithEstimate(snaps, items, year), [snaps, items, year])
   const s = summary(items, play, year)
   const max = Math.max(1, ...play.byMonth)
   const plats = (Object.entries(play.byPlatform) as [Platform, number][]).sort((a, b) => b[1] - a[1])
@@ -32,7 +32,7 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
         <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</select>
       </div>
       <div className="kpis">
-        <div className="card"><b>{s.hours}</b><span>{late ? `hours since ${late.slice(8)}/${late.slice(5, 7)}` : 'hours played'}</span></div>
+        <div className="card"><b>{play.estimated ? '~' : ''}{s.hours}</b><span>{play.estimated ? 'hours played (partly estimated)' : late ? `hours since ${late.slice(8)}/${late.slice(5, 7)}` : 'hours played'}</span></div>
         <div className="card"><b>{s.finished.games}</b><span>games finished</span></div>
         <div className="card"><b>{s.finished.films + s.finished.series}</b><span>films & series</span></div>
         <div className="card"><b>{s.backlogNow}</b><span>in backlog</span></div>
@@ -42,6 +42,7 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
 
       <section className="card">
         <h2>Hours per month</h2>
+        {play.estimated > 0 && <p className="muted small">About {Math.round(play.estimated / 60)} h are estimated: each game from your dashboard gets its total hours spread from the previous game's finish date to its own. Real counts start with the nightly imports.</p>}
         {play.firstDay ? <p className="muted small">Counted from {play.firstDay}, the first nightly import. Steam and PlayStation only give total hours, so earlier months can't be rebuilt.</p> : <p className="muted small">Hours start counting from the first nightly import of Steam and PlayStation. Earlier months can't be rebuilt: Steam and PlayStation only give total hours.</p>}
         <div className="bars" role="img" aria-label={'Hours per month: ' + play.byMonth.map((m, n) => `${M[n]} ${Math.round(m / 60)}`).join(', ')}>
           {play.byMonth.map((m, n) => (

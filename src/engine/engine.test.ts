@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanupPsn, dedupePsn, isMediaApp, isoDurationToMinutes, mergeImport, neverOpened, normTitle, psnPlatform, snapshotOf, type Imported } from './merge'
-import { playInYear, summary, wrap } from './stats'
+import { estimateYear, playInYear, summary, wrap } from './stats'
 import type { Item, Snapshot } from './types'
 
 const g = (o: Partial<Imported> & { id: string }): Imported => ({ title: o.id, platform: 'steam', minutes: 0, ext: {}, ...o })
@@ -255,5 +255,18 @@ describe('ore per periodo', () => {
     const p = playInYear(snaps, items, 2026)
     expect(p.byGame).toEqual({ 'steam-1': 90, 'steam-3': 30, 'psn-2': 120 })
     expect(p.byMonth[11]).toBe(240)
+  })
+})
+
+describe('stima delle ore prima delle istantanee', () => {
+  const g = (id: string, minutes: number, finishedAt?: string, startedAt?: string) => ({ id, kind: 'game' as const, title: id, platform: 'steam' as const, status: 'done' as const, addedAt: '2026-12-22', t: 0, minutes, finishedAt, startedAt })
+  it('ogni gioco dalla fine del precedente alla sua fine; i giochi senza date dell\'anno non contano', () => {
+    const items = { a: g('a', 3100, '2026-02-01'), b: g('b', 2800, '2026-03-01'), old: g('old', 9000), c: { ...g('c', 600, undefined, '2026-11-01'), status: 'playing' as const } }
+    const e = estimateYear([{ date: '2026-12-01', minutes: { a: 3100, b: 2800, c: 600, old: 9000 } }], items, 2026)
+    expect(e.byGame.old).toBeUndefined()
+    expect(Math.abs(e.byMonth[0] - 3100)).toBeLessThan(2)
+    expect(Math.abs(e.byMonth[1] - 2800)).toBeLessThan(2)
+    expect(Math.abs(e.byMonth[10] - 600)).toBeLessThan(2) // da novembre fino alla prima istantanea
+    expect(e.byMonth[11]).toBe(0)
   })
 })

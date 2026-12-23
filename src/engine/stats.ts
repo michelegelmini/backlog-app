@@ -49,6 +49,57 @@ export function playInYear(snaps: Snapshot[], items: Record<string, Item>, year:
   return { byMonth, byGame, byPlatform, deck: Math.min(deck, byPlatform.steam ?? 0), byGenre, firstDay }
 }
 
+// STIMA (richiesta di Michele, 23/12): prima delle istantanee le ore per mese si ricostruiscono "a spanne" dalle date
+// della dashboard. Solo i giochi con inizio o fine in quell'anno: ognuno occupa il periodo dalla fine del gioco precedente
+// (o dal suo inizio, se c'è) alla sua fine, e le sue ore totali si spalmano sui giorni. Dopo la prima istantanea valgono le misure vere.
+export interface Estimate { byMonth: number[]; byGame: Record<string, number>; total: number }
+const DAY = 864e5
+export function estimateYear(snaps: Snapshot[], items: Record<string, Item>, year: number): Estimate {
+  const byMonth = Array(12).fill(0) as number[]
+  const byGame: Record<string, number> = {}
+  const first = [...snaps].map((x) => x.date).sort()[0]
+  const y0 = Date.parse(`${year}-01-01`), y1 = Date.parse(`${year + 1}-01-01`)
+  const stop = Math.min(y1, first ? Date.parse(first) : y1)
+  if (stop <= y0) return { byMonth, byGame, total: 0 }
+  const games = Object.values(items)
+    .filter((i) => i.kind === 'game' && (inYear(i.finishedAt, year) || inYear(i.startedAt, year)))
+    .map((i) => ({ i, end: i.finishedAt && inYear(i.finishedAt, year) ? Date.parse(i.finishedAt) : stop }))
+    .sort((a, b) => a.end - b.end)
+  let prev = y0
+  for (const { i, end } of games) {
+    const mins = [...snaps].sort((a, b) => a.date.localeCompare(b.date)).find((x) => x.minutes[i.id] != null)?.minutes[i.id] ?? i.minutes ?? 0
+    let start = i.startedAt && inYear(i.startedAt, year) ? Date.parse(i.startedAt) : prev
+    if (end - start < 7 * DAY) start = Math.max(y0, end - 7 * DAY)
+    if (i.finishedAt) prev = Math.max(prev, end)
+    if (!mins) continue
+    const days = Math.max(1, Math.round((end - start) / DAY))
+    for (let t = start; t < end; t += DAY) {
+      if (t >= stop) break
+      const d = mins / days
+      byMonth[new Date(t).getUTCMonth()] += d
+      byGame[i.id] = (byGame[i.id] ?? 0) + d
+    }
+  }
+  for (const k of Object.keys(byGame)) byGame[k] = Math.round(byGame[k])
+  const r = byMonth.map(Math.round)
+  return { byMonth: r, byGame, total: r.reduce((a, b) => a + b, 0) }
+}
+
+/** Ore dell'anno: misure vere dalle istantanee più la stima per il periodo prima (estimated = minuti stimati) */
+export function playWithEstimate(snaps: Snapshot[], items: Record<string, Item>, year: number): YearPlay & { estimated: number } {
+  const p = playInYear(snaps, items, year)
+  const e = estimateYear(snaps, items, year)
+  if (!e.total) return { ...p, estimated: 0 }
+  const byGame = { ...p.byGame }, byPlatform = { ...p.byPlatform }, byGenre = { ...p.byGenre }
+  for (const [id, m] of Object.entries(e.byGame)) {
+    byGame[id] = (byGame[id] ?? 0) + m
+    const pl = items[id]?.platform ?? 'other'
+    byPlatform[pl] = (byPlatform[pl] ?? 0) + m
+    for (const g of items[id]?.genres?.slice(0, 2) ?? []) byGenre[g] = (byGenre[g] ?? 0) + m
+  }
+  return { ...p, byMonth: p.byMonth.map((m, k) => m + e.byMonth[k]), byGame, byPlatform, byGenre, estimated: e.total }
+}
+
 const inYear = (d: string | undefined, y: number) => !!d && d.startsWith(String(y))
 
 export interface Summary {
@@ -89,13 +140,13 @@ const PLAT: Record<Platform, string> = { steam: 'Steam', ps5: 'PS5', ps4: 'PS4',
 export const platformName = (p?: Platform) => (p ? PLAT[p] : '')
 
 export function wrap(items: Record<string, Item>, snaps: Snapshot[], year: number): Slide[] {
-  const play = playInYear(snaps, items, year)
+  const play = playWithEstimate(snaps, items, year)
   const s = summary(items, play, year)
   const slides: Slide[] = []
   const watched = s.finished.films + s.finished.series
   slides.push({
     kicker: `Your ${year} Wrap`, big: String(s.hours), title: s.hours === 1 ? 'hour of play' : 'hours of play',
-    body: `${n(s.finished.games, 'game')} finished, ${n(s.finished.films, 'film')} and ${s.finished.series} series watched.` + (play.firstDay && play.firstDay > `${year}-01-07` ? ` Play time counted from ${play.firstDay}.` : ''),
+    body: `${n(s.finished.games, 'game')} finished, ${n(s.finished.films, 'film')} and ${s.finished.series} series watched.` + (play.estimated ? ' Hours before the nightly imports are estimated from your start and finish dates.' : play.firstDay && play.firstDay > `${year}-01-07` ? ` Play time counted from ${play.firstDay}.` : ''),
   })
   const top = Object.entries(play.byGame).sort((a, b) => b[1] - a[1])[0]
   if (top && items[top[0]]) {

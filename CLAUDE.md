@@ -20,7 +20,7 @@ Leggi prima: `docs/SPEC.md` (cosa fa e decisioni prese), `docs/PIANO.md` (fasi e
 
 ## Regole
 - Lo stato scelto da Michele (`statusByUser`) non viene mai cambiato dagli import.
-- Steam e PSN danno solo le ore totali: le ore per periodo vengono **solo** dalle differenze tra istantanee giornaliere. Non inventare ore per il passato.
+- Steam e PSN danno solo le ore totali: le ore per periodo vengono dalle differenze tra istantanee giornaliere. Per il periodo prima delle istantanee si fa solo una stima dichiarata dalle date della dashboard (vedi docs/SPEC.md).
 - Niente chiavi o token nel repository o in chat. NPSSO e chiave Steam si incollano solo in Settings dell'app; la chiave di sincronizzazione sta in `SYNC-KEY.txt` (fuori da git) sul Mac.
 - I titoli importati non si cancellano (tornerebbero col prossimo import): si nascondono con lo stato `hidden`.
 - Niente dati o account di Michele nel codice (indirizzo del server e chiavi si inseriscono dall'app): serve anche per un'eventuale versione pubblica.
