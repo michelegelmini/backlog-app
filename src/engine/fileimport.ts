@@ -19,6 +19,7 @@ export interface FileRow {
   year?: number
   minutes?: number
   price?: number
+  queue?: number // ordine nella coda Up next (1 = primo): si mette dopo quelli già in coda
 }
 
 const KINDS: Kind[] = ['game', 'film', 'series']
@@ -56,6 +57,8 @@ export function applyFile(items: Record<string, Item>, rows: FileRow[], t = Date
   const changed: Record<string, Item> = {}
   let updated = 0, created = 0
   const live = Object.values(items).filter((i) => !i.deleted)
+  const qBase = Math.max(0, ...live.map((i) => i.queue ?? 0))
+  const q = (r: FileRow) => (typeof r.queue === 'number' && r.queue > 0 ? { queue: qBase + r.queue } : {})
   for (const r of rows) {
     const keys = new Set([r.title, ...(r.aka ?? [])].map(normTitle))
     const pool = live.filter((i) => i.kind === r.kind && keys.has(normTitle(i.title)))
@@ -77,6 +80,7 @@ export function applyFile(items: Record<string, Item>, rows: FileRow[], t = Date
         t,
       }
       if (r.status && r.status !== 'backlog') n.queue = undefined
+      else if (old.queue == null) Object.assign(n, q(r))
       changed[old.id] = n; updated++
       continue
     }
@@ -90,7 +94,7 @@ export function applyFile(items: Record<string, Item>, rows: FileRow[], t = Date
       id, kind: r.kind, title: r.title, status: r.status ?? 'backlog', statusByUser: true, addedAt: now,
       ...(r.kind === 'game' ? { platform: r.platform ?? 'other' } : { service: r.service }),
       ...(r.minutes ? { minutes: r.minutes } : {}),
-      startedAt: r.startedAt, finishedAt: r.finishedAt, rating: r.rating, notes: r.notes, year: r.year, price: r.price, t,
+      startedAt: r.startedAt, finishedAt: r.finishedAt, rating: r.rating, notes: r.notes, year: r.year, price: r.price, ...q(r), t,
     }
     created++
   }
