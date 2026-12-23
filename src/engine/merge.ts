@@ -155,14 +155,29 @@ export function cleanupPsn(items: Record<string, Item>, imported: Imported[], t 
   return changed
 }
 
-// AVVISO HORROR (Michele, 23/12): non gestisce horror e splatter. Si cerca nel titolo, nei generi e nella descrizione.
-// strong = quasi certamente horror; mild = temi cupi da controllare (zombie, infestazioni…)
-const STRONG = /\b(horror|splatter|gore|gory|terrifying|terror|slasher|survival horror|jump ?scares?|dismember\w*|blood-?soaked|grotesque)\b/i
-const MILD = /\b(zombies?|undead|haunt\w*|creepy|scary|nightmares?|dread|eldritch|lovecraft\w*|demons?|disturbing|macabre|sinister|possess\w*|monsters? lurk\w*)\b/i
-export function horrorRisk(i: Pick<Item, 'title' | 'about' | 'genres'>): { level: 'strong' | 'mild'; word: string } | null {
-  const text = [i.title, ...(i.genres ?? []), i.about ?? ''].join(' · ')
+// AVVISO HORROR (Michele, 23/12): non gestisce horror e splatter (il massimo è stato The Last of Us Parte I).
+// Prima i tag degli utenti di Steam (i più affidabili), poi un elenco di titoli noti, poi le parole nella descrizione.
+// strong = quasi certamente horror o splatter; mild = temi cupi da controllare (zombie, tensione…)
+const TAG_STRONG = ['Horror', 'Survival Horror', 'Psychological Horror', 'Gore', 'Lovecraftian', 'Cosmic Horror']
+const TAG_MILD = ['Zombies', 'Blood', 'Dark', 'Thriller', 'Supernatural', 'Violent']
+const KNOWN_STRONG = /\b(callisto protocol|dark pictures|little hope|man of medan|house of ashes|amanda the adventurer|scp|buddy simulator|outlast|resident evil|silent hill|dead space|until dawn|alan wake|layers of fear|doom( eternal)?|prodeus|boltgun|evil within|five nights)\b/i
+const KNOWN_MILD = /\b(last of us|back 4 blood|hunt: showdown|ghostwire|metro (exodus|2033|last light)|a plague tale|inside|bioshock|dying light|days gone|limbo)\b/i
+const KNOWN_SAFE = /\b(chivalry|mordhau|ghostrunner|total war|unpacking|team fortress|the long dark|monkey island|like a dragon|rogue lords)\b/i
+const STRONG = /\b(horror|splatter|gore|gory|terrifying|jump ?scares?|dismember\w*|blood-?soaked|grotesque)\b/i
+const MILD = /\b(zombies?|undead|haunted|haunting|creepy|scary|nightmares?|dread|eldritch|lovecraft\w*|demonic|disturbing|macabre)\b/i
+export function horrorRisk(i: Pick<Item, 'title' | 'about' | 'genres' | 'stags'>): { level: 'strong' | 'mild'; word: string } | null {
+  const tag = (list: string[]) => i.stags?.slice(0, 12).find((t) => list.includes(t))
+  const ts = tag(TAG_STRONG)
+  if (ts) return { level: 'strong', word: ts.toLowerCase() }
+  if (KNOWN_STRONG.test(i.title)) return { level: 'strong', word: 'known horror' }
+  if (KNOWN_MILD.test(i.title)) return { level: 'mild', word: 'known dark game' }
+  if (KNOWN_SAFE.test(i.title)) return null
+  const tm = tag(TAG_MILD.filter((t) => t !== 'Dark' && t !== 'Violent'))
+  // descrizione senza le negazioni ("no zombies")
+  const text = [i.title, ...(i.genres ?? []), (i.about ?? '').replace(/\bno (zombies?|monsters?)\b/gi, '')].join(' · ')
   const s = STRONG.exec(text)
   if (s) return { level: 'strong', word: s[0].toLowerCase() }
+  if (tm) return { level: 'mild', word: tm.toLowerCase() }
   const m = MILD.exec(text)
   return m ? { level: 'mild', word: m[0].toLowerCase() } : null
 }

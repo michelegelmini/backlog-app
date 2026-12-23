@@ -22,6 +22,15 @@ async function steamInfo(appid) {
   }
 }
 
+// tag degli utenti di Steam (Horror, Gore, Zombies…) da SteamSpy: servono per l'avviso horror
+async function steamTags(appid) {
+  const r = await fetch(`https://steamspy.com/api.php?request=appdetails&appid=${appid}`)
+  if (r.status === 429) throw new Error('busy')
+  if (!r.ok) return null
+  const t = (await r.json())?.tags
+  return t && typeof t === 'object' && !Array.isArray(t) ? Object.keys(t).slice(0, 20) : []
+}
+
 async function findOnSteam(title) {
   const r = await fetch(`${STORE}/api/storesearch/?term=${encodeURIComponent(title)}&l=english&cc=IT`)
   if (r.status === 429) throw new Error('busy')
@@ -48,20 +57,24 @@ async function wikiAbout(title) {
 /** Cerca generi, descrizione e trailer di al massimo `max` giochi che non li hanno. Prima quelli da smistare. */
 export async function fillGenres(items, max = 20) {
   const month = today().slice(0, 7)
-  const todo = Object.values(items).filter((i) => i.kind === 'game' && !i.deleted && i.status !== 'hidden' && (!i.genres?.length || !i.about) && i.ext?.infoTried !== month)
+  const needInfo = (i) => (!i.genres?.length || !i.about) && i.ext?.infoTried !== month
+  const needTags = (i) => !i.stags && i.ext?.tagsTried !== month
+  const todo = Object.values(items).filter((i) => i.kind === 'game' && !i.deleted && i.status !== 'hidden' && (needInfo(i) || needTags(i)))
   const fresh = (i) => (!i.statusByUser && i.status === 'backlog' ? 1 : 0)
   todo.sort((a, b) => fresh(b) - fresh(a) || (b.minutes ?? 0) - (a.minutes ?? 0))
   const patch = {}
   let budget = 40 // richieste per volta (limite del Worker: 50)
   for (const i of todo) {
     if (budget < 3 || Object.keys(patch).length >= max) break
-    let info = null
+    let info = null, appid = i.ext?.steamAppId ?? i.ext?.steamMatch
     try {
-      let appid = i.ext?.steamAppId
-      if (!appid) { appid = await findOnSteam(i.title); budget-- }
-      if (appid) { info = await steamInfo(appid); budget-- }
-      else info = { genres: [] }
-      if (info && !info.about && !i.about) { info.about = await wikiAbout(i.title); budget-- }
+      if (!appid && i.ext?.steamMatch !== 0) { appid = (await findOnSteam(i.title)) ?? 0; budget-- }
+      if (needInfo(i)) {
+        if (appid) { info = await steamInfo(appid); budget-- }
+        else info = { genres: [] }
+        if (info && !info.about && !i.about) { info.about = await wikiAbout(i.title); budget-- }
+      } else info = {}
+      if (info && needTags(i) && appid) { info.stags = await steamTags(appid); budget-- }
     } catch { break } // "troppe richieste": si riprova più tardi
     if (info === null) continue
     patch[i.id] = {
@@ -69,7 +82,8 @@ export async function fillGenres(items, max = 20) {
       ...(info.genres?.length && !i.genres?.length ? { genres: info.genres } : {}),
       ...(info.about && !i.about ? { about: info.about } : {}),
       ...(info.trailer && !i.trailer ? { trailer: info.trailer } : {}),
-      ext: { ...i.ext, genresTried: today(), infoTried: month },
+      ...(info.stags ? { stags: info.stags } : {}),
+      ext: { ...i.ext, genresTried: today(), infoTried: month, tagsTried: month, ...(!i.ext?.steamAppId ? { steamMatch: appid || 0 } : {}) },
     }
   }
   const left = todo.length - Object.keys(patch).length
