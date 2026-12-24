@@ -7,7 +7,7 @@
 // Uso:
 //   node tools/steam-sync.mjs --url https://<server> --key-file ~/Developer/SYNC-KEY.txt          (prova, non scrive)
 //   node tools/steam-sync.mjs --url https://<server> --key-file ~/Developer/SYNC-KEY.txt --write  (scrive)
-// Opzioni: --steam <cartella di Steam> (se non è quella standard), --user <id3> (se ci sono più account).
+// Opzioni: --unhide (rende di nuovo visibili i giochi nascosti che in Backlog hanno un altro stato scelto), --steam <cartella di Steam> (se non è quella standard), --user <id3> (se ci sono più account).
 
 import fs from 'node:fs'
 import os from 'node:os'
@@ -23,7 +23,7 @@ const home = (p) => p?.replace(/^~(?=\/|\\|$)/, os.homedir())
 const COLLS = [
   { id: 'uc-backlog-upnext', name: 'Up next', match: (it) => it.queue != null && ['backlog', 'playing', 'maybe'].includes(it.status) },
   { id: 'uc-backlog-playing', name: 'Playing', match: (it) => it.status === 'playing' },
-  { id: 'uc-backlog-want', name: 'Want to play', match: (it) => it.status === 'backlog' },
+  { id: 'uc-backlog-want', name: 'Want to play', match: (it) => it.status === 'backlog' && it.statusByUser }, // quelli importati e mai smistati sono 'backlog' senza statusByUser: restano fuori
   { id: 'uc-backlog-maybe', name: 'Not sure', match: (it) => it.status === 'maybe' },
   { id: 'uc-backlog-played', name: 'Played', match: (it) => it.status === 'done' },
   { id: 'uc-backlog-dropped', name: 'Dropped', match: (it) => it.status === 'dropped' },
@@ -55,7 +55,10 @@ async function main() {
   const url = opt('url')?.replace(/\/$/, '')
   const keyFile = home(opt('key-file'))
   if (!url || !keyFile) die('servono --url e --key-file')
-  const key = fs.readFileSync(keyFile, 'utf8').trim()
+  // il file può contenere anche testo e il link di collegamento: si prende solo la riga con la chiave.
+  // Mai passare il testo intero a fetch: l'errore lo stamperebbe, chiave compresa.
+  const key = fs.readFileSync(keyFile, 'utf8').split(/\r?\n/).map((l) => l.trim()).find((l) => /^[A-Za-z0-9_-]{20,}$/.test(l))
+  if (!key) die('chiave non trovata nel file indicato da --key-file')
 
   const root = steamRoot()
   const users = fs.readdirSync(path.join(root, 'userdata')).filter((u) => /^\d+$/.test(u) && u !== '0' &&
@@ -69,7 +72,7 @@ async function main() {
   const res = await fetch(url + '/api/state', { headers: { authorization: 'Bearer ' + key } })
   if (!res.ok) die('server: HTTP ' + res.status)
   const state = await res.json()
-  const items = (state.items ?? Object.values(state).find(Array.isArray) ?? []).filter((it) => it && !it.deleted && it.kind === 'game')
+  const items = Object.values(state.items ?? {}).filter((it) => it && !it.deleted && it.kind === 'game')
   const appOf = (it) => it.ext?.steamAppId ?? (/^steam-(\d+)$/.exec(it.id)?.[1] ? Number(/^steam-(\d+)$/.exec(it.id)[1]) : undefined)
   const steam = items.filter((it) => appOf(it))
   if (!steam.length) die('nessun gioco di Steam ricevuto dal server')
@@ -89,15 +92,17 @@ async function main() {
   const report = []
   for (const c of COLLS) {
     const ids = [...new Set(steam.filter(c.match).sort((a, b) => (a.queue ?? 1e9) - (b.queue ?? 1e9)).map(appOf))]
+    if (!ids.length && !get('user-collections.' + c.id)) { report.push(`${c.name}: 0 (non creata)`); continue }
     put('user-collections.' + c.id, { id: c.id, name: c.name, added: ids, removed: [] })
     report.push(`${c.name}: ${ids.length}`)
   }
 
-  // giochi nascosti: si aggiungono quelli "Not interested"; si tolgono solo quelli che Michele ha rimesso in un altro stato
+  // giochi nascosti: si aggiungono quelli "Not interested"; non se ne toglie nessuno (potrebbero essere
+  // stati nascosti a mano su Steam), salvo --unhide: allora si tolgono quelli con un altro stato scelto in Backlog
   const hk = 'user-collections.hidden'
   const he = get(hk); const hv = (he && parse(he)) || { id: 'hidden', name: '', added: [], removed: [] }
   const want = new Set(steam.filter((it) => it.status === 'hidden').map(appOf))
-  const unhide = new Set(steam.filter((it) => it.statusByUser && it.status !== 'hidden').map(appOf))
+  const unhide = new Set(flag('unhide') ? steam.filter((it) => it.statusByUser && it.status !== 'hidden').map(appOf) : [])
   const before = new Set(hv.added ?? [])
   const added = [...new Set([...(hv.added ?? []).filter((a) => !unhide.has(a)), ...want])]
   const newHidden = added.filter((a) => !before.has(a)).length
@@ -117,7 +122,7 @@ async function main() {
   if (fs.existsSync(mod)) {
     let m = []; try { m = JSON.parse(fs.readFileSync(mod, 'utf8')) } catch {}
     if (Array.isArray(m)) {
-      const keys = ['user-collections.hidden', ...COLLS.map((c) => 'user-collections.' + c.id)]
+      const keys = ['user-collections.hidden', ...COLLS.map((c) => 'user-collections.' + c.id).filter(get)]
       fs.writeFileSync(mod, JSON.stringify([...new Set([...m, ...keys])]))
     }
   }
