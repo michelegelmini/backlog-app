@@ -3,12 +3,16 @@ import { useState } from 'react'
 import { horrorRisk, multiOnly, today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
-import { Cover, fam, hours, Sheet, STATUS, Trailer, where } from '../ui'
+import { streamable } from '../engine/watch'
+import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, ytTrailer } from '../ui'
+import { metaOf } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
 const ORDER: Status[] = ['backlog', 'maybe', 'playing', 'endless', 'done', 'dropped', 'wishlist', 'hidden']
+const WATCH_ORDER: Status[] = ['backlog', 'playing', 'done', 'dropped', 'hidden']
+const WATCH_WORD: Partial<Record<Status, string>> = { backlog: 'Want to watch', wishlist: 'Want to watch', playing: 'Watching', done: 'Watched' }
 
 export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; all: Item[]; save: (i: Item) => void; remove: (i: Item) => void; onClose: () => void }) {
   const [i, setI] = useState(item)
@@ -32,11 +36,34 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
   const setCrit = (k: Criterion, v: number | undefined) => setScore({ v: { ...sc.v, [k]: v } })
   const toggleTag = (t: Tag) => set({ tags: i.tags?.includes(t) ? i.tags.filter((x) => x !== t) : [...(i.tags ?? []), t] })
   const value = hoursPerEuro(i)
-  const word = (s: Status) => (s === 'playing' ? (i.kind === 'game' ? 'Playing' : 'Watching') : STATUS[s])
+  const word = (s: Status) => (i.kind !== 'game' ? WATCH_WORD[s] ?? STATUS[s] : s === 'playing' ? 'Playing' : STATUS[s])
+  const isGame = i.kind === 'game'
+  const watchNow = isGame ? undefined : streamable(i.watch?.opts)[0]
+  const [more, setMore] = useState(false)
 
   return (
     <Sheet title={i.kind === 'game' ? 'Game' : i.kind === 'film' ? 'Film' : 'Series'} onClose={onClose}>
-      <div className="detail">
+      {!isGame && (
+        <>
+          <div className="fhead">
+            <Cover i={i} size="l" />
+            <div className="info">
+              <span className="meta">{metaOf(i)}</span>
+              <h3>{i.title}</h3>
+              {i.genres && i.genres.length > 1 && <span className="muted small">{i.genres.slice(0, 3).join(' · ')}</span>}
+              {(i.status === 'done' || i.status === 'playing') && i.service && <span className="muted small">Watched on {i.service}{i.finishedAt ? ` · ${i.finishedAt}` : ''}</span>}
+              {i.kind === 'series' && i.ep && <span className="muted small">{i.ep.seen}{i.ep.total ? `/${i.ep.total}` : ''} episodes seen</span>}
+            </div>
+          </div>
+          <div className="facts">
+            {watchNow && <a className="pill" href={safe(watchNow.link)} target="_blank" rel="noopener noreferrer">▶ {watchNow.name}</a>}
+            <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
+            {['backlog', 'wishlist'].includes(i.status) && <button className={`mini ${inQueue ? 'mine' : ''}`} onClick={toggleQueue}>{inQueue ? '✓ Up next' : '+ Up next'}</button>}
+          </div>
+          {i.about && <p className={`about ${more ? '' : 'clamp'}`} onClick={() => setMore(!more)}>{i.about}</p>}
+        </>
+      )}
+      {isGame && <div className="detail">
         <Cover i={i} size="l" />
         <div>
           <h3>{i.title}</h3>
@@ -46,24 +73,24 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
           {i.lastPlayed && <p className="muted small">Last played {i.lastPlayed}</p>}
           {i.ext?.psPlus && <p className="muted small">Claimed with PlayStation Plus</p>}
         </div>
-      </div>
+      </div>}
       {i.kind === 'game' && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
       {i.kind === 'game' && multiOnly(i) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
       {i.kind === 'game' && i.reviews && <p className="score-line"><b>{i.reviews.desc || `${i.reviews.pct}% positive`}</b> <span className="muted small">{i.reviews.src} · {i.reviews.pct}% of {i.reviews.n >= 1000 ? Math.round(i.reviews.n / 1000) + 'k' : i.reviews.n} reviews</span></p>}
-      {i.about && <p className="about">{i.about}</p>}
-      {(i.kind === 'game' || ['backlog', 'wishlist'].includes(i.status)) && <Trailer i={i} />}
+      {isGame && i.about && <p className="about">{i.about}</p>}
+      {isGame && <Trailer i={i} />}
 
       <div className="field">
         <span className="lab">Status</span>
         <div className="chips">
-          {ORDER.filter((s) => s !== 'endless' || i.kind === 'game').map((s) => <button key={s} className="chip" aria-pressed={i.status === s} onClick={() => setStatus(s)}>{word(s)}</button>)}
+          {(isGame ? ORDER : WATCH_ORDER).map((s) => <button key={s} className="chip" aria-pressed={i.status === s} onClick={() => setStatus(s)}>{word(s)}</button>)}
         </div>
       </div>
       {i.status === 'endless' && (
         <label className="field toggle"><input type="checkbox" checked={!!i.fun} onChange={(e) => set({ fun: e.target.checked })} /> Just for fun <span className="muted small">(messing around, no goal)</span></label>
       )}
 
-      {i.kind !== 'game' && (
+      {!isGame && ['done', 'playing'].includes(i.status) && (
         <div className="field">
           <span className="lab">Watched on</span>
           <div className="chips">
@@ -72,7 +99,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         </div>
       )}
 
-      <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>
+      {isGame && <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>}
 
       {i.kind === 'game' && (i.status === 'done' || i.status === 'playing' || i.score || i.rating != null) && (
         <div className="field">
@@ -115,7 +142,9 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         </div>
       )}
 
-      {i.kind !== 'game' && <WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} />}
+      {!isGame && (i.ext?.motnId ? (
+        <details className="more"><summary>All streaming options</summary><WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} /></details>
+      ) : <WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} />)}
 
       {i.kind === 'series' && (
         <div className="field">
@@ -151,6 +180,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         </label>
       )}
 
+      <Wrap on={!isGame} label="Dates and notes">
       <div className="two">
         <label className="field"><span className="lab">Started</span><input type="date" value={i.startedAt ?? ''} onChange={(e) => set({ startedAt: e.target.value || undefined })} /></label>
         <label className="field"><span className="lab">Finished</span><input type="date" value={i.finishedAt ?? ''} onChange={(e) => set({ finishedAt: e.target.value || undefined })} /></label>
@@ -159,10 +189,16 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
       <label className="field"><span className="lab">Notes</span>
         <textarea rows={3} value={i.notes ?? ''} onChange={(e) => setI({ ...i, notes: e.target.value })} onBlur={() => save(i)} />
       </label>
+      </Wrap>
 
       {i.id.startsWith('man-') || i.id.startsWith('film-') || i.id.startsWith('series-') ? (
         <button className="textbtn danger" onClick={() => { remove(i); onClose() }}>Remove from library</button>
       ) : <p className="muted small">Imported titles stay in the library: set them to “Not interested” to hide them.</p>}
     </Sheet>
   )
+}
+
+// film e serie: le parti meno usate stanno chiuse
+function Wrap({ on, label, children }: { on: boolean; label: string; children: React.ReactNode }) {
+  return on ? <details className="more"><summary>{label}</summary>{children}</details> : <>{children}</>
 }

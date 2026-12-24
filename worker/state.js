@@ -5,6 +5,7 @@ import { fillGenres } from './genres.js'
 import { watchAutoLink, watchCheck, watchShow } from './streaming.js'
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
+import { fillRuntimes } from './runtimes.js'
 import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -97,6 +98,14 @@ export class BacklogState extends DurableObject {
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
     return { done: Object.values(patch).filter((v) => v.cover).length, tried: Object.keys(patch).length, left }
+  }
+
+  async runtimes(max) {
+    const { patch, left } = await fillRuntimes(await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { done: Object.values(patch).filter((v) => v.runtime).length, tried: Object.keys(patch).length, left }
   }
 
   // collega da soli al catalogo i film e le serie da vedere aggiunti di recente

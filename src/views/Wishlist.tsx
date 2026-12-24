@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, fam, safe, Seg, where, ytTrailer } from '../ui'
+import { Cover, fam, Seg, where } from '../ui'
+import { WatchRow } from './WatchRow'
 
 type K = 'watch' | 'games'
 type Opt = NonNullable<Item['watch']>['opts'][number]
 
-export function Wishlist({ items, mine, open, only }: { items: Record<string, Item>; mine: string[]; open: (i: Item) => void; only?: K }) {
+export function Wishlist({ items, mine, open, only, skipNow }: { items: Record<string, Item>; mine: string[]; open: (i: Item) => void; only?: K; skipNow?: boolean }) {
   const [k0, setK] = useState<K>('watch')
   const k = only ?? k0
   const all = Object.values(items)
@@ -20,21 +21,8 @@ export function Wishlist({ items, mine, open, only }: { items: Record<string, It
   const unknown = films.filter((i) => !i.watch).sort(byQueue)
   const games = all.filter((i) => i.kind === 'game' && i.status === 'wishlist').sort((a, b) => a.title.localeCompare(b.title))
 
-  const row = (i: Item, opts: Opt[], note?: string) => (
-    <li key={i.id} className={`wrow ${fam(i)}`}>
-      <button className="wmain" onClick={() => open(i)} aria-label={`${i.title}, details`}>
-        <Cover i={i} size="s" />
-        <span className="grow"><span className="t">{i.title}</span><span className="muted small">{[i.year, i.kind === 'series' ? 'Series' : null, note].filter(Boolean).join(' · ')}</span></span>
-      </button>
-      <a className="chip play" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>▶</a>
-      {opts.length > 0 && (
-        <span className="wopts">
-          {opts.slice(0, 2).map((o) => (
-            <a key={o.service + o.type} className={`chip ${mine.includes(o.service) ? 'mine' : ''}`} href={safe(o.link)} target="_blank" rel="noopener noreferrer">{o.name}{o.type === 'addon' ? ' +' : ''}</a>
-          ))}
-        </span>
-      )}
-    </li>
+  const row = (i: Item, _opts: Opt[], note?: string) => (
+    <li key={i.id} className="wrow"><WatchRow i={i} mine={mine} open={open} note={note} links={false} /></li>
   )
 
   return (
@@ -42,11 +30,11 @@ export function Wishlist({ items, mine, open, only }: { items: Record<string, It
       {!only && <Seg label="Show" value={k} onChange={setK} options={[['watch', `Films & series ${films.length}`], ['games', `Games ${games.length}`]]} />}
       {k === 'watch' ? (
         <>
-          <section>
+          {!skipNow && <section>
             <h2>Streaming now</h2>
-            {now.length ? <ul className="rows">{now.map((i) => row(i, streamable(i.watch!.opts, mine)))}</ul> : <p className="muted small">Nothing from your wishlist is streaming in Italy right now.</p>}
+            {now.length ? <ul className="rows">{now.map((i) => <li key={i.id} className="wrow"><WatchRow i={i} mine={mine} open={open} /></li>)}</ul> : <p className="muted small">Nothing from your wishlist is streaming in Italy right now.</p>}
             {mine.length > 0 && now.length > 0 && <p className="muted small">Highlighted: included in your subscriptions. “+” means an extra channel.</p>}
-          </section>
+          </section>}
           {rent.length > 0 && (
             <section>
               <h2>Rent or buy only</h2>

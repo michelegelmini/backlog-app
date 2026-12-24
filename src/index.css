@@ -190,3 +190,36 @@ ul.rows{list-style:none;margin:0;padding:0}
 /* Discover come pagina: i tre pulsanti restano sopra la barra in basso */
 .discover .big3{bottom:calc(58px + env(safe-area-inset-bottom));padding:10px 0;margin-bottom:0;background:var(--bg)}
 @media (prefers-color-scheme:dark){.discover .big3{background:var(--bg)}}
+/* ritocchi 24/12 sera */
+.shelf .tile{box-sizing:border-box}.shelf .tile .cov.l{width:100%}
+.seg.subs button{padding:0 4px;font-size:14px}
+.seg.subs .c{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:1px;box-sizing:border-box}
+/* righe film e serie, stile easyPod */
+.wrow{gap:10px;padding:2px 0;background:var(--bg)}
+.wrow .wmain{gap:12px;padding:10px 0;min-width:0}
+.wrow .cov.s{width:46px}
+.wrow .info{display:flex;flex-direction:column;min-width:0}
+.wrow .info .meta{font-size:12px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .info .t{font-size:16px;font-weight:600;line-height:1.25}
+.wacts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
+.mini{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:var(--bg2);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.mini.mine{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.mini.ghost{color:var(--ink2);min-width:28px;justify-content:center;padding:0 8px}
+.grip{flex:none;width:30px;height:44px;display:grid;place-items:center;font-size:20px;color:var(--ink3);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.wrow.dragging{position:relative;z-index:3;box-shadow:0 8px 24px #0003;border-radius:12px}
+/* scheda film e serie */
+.fhead{display:flex;gap:14px;align-items:flex-end;margin:4px 0 10px}
+.fhead .cov.l{width:96px}
+.fhead .info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fhead .meta{font-size:12px;font-weight:600;color:var(--ink3)}
+.fhead h3{margin:0;font-size:21px;line-height:1.2}
+.facts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
+.facts .pill{min-height:34px;padding:0 14px;font-size:15px;text-decoration:none}
+.facts .mini{height:34px;padding:0 14px}
+button.mini{border:0}
+.about.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+details.more{border-top:.5px solid var(--line);padding:4px 0}
+details.more summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:var(--ink2)}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:'›';font-size:20px;color:var(--ink3);transition:transform .2s}
+details.more[open] summary::after{transform:rotate(90deg)}

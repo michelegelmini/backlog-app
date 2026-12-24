@@ -1,5 +1,5 @@
 // Backlog: una sezione per tipo (giochi; film e serie), ognuna con Library, Up next, Discover e Stats; Wrap unico dell'anno.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, isDemo, setSyncKey, useBacklog } from './store'
 import { Icon } from './ui'
@@ -56,11 +56,25 @@ export default function App() {
   }, [])
   const secItems = useMemo(() => (tab === 'wrap' ? items : Object.fromEntries(Object.entries(items).filter(([, i]) => inSection(tab, i)))), [items, tab])
   const cur = tab === 'wrap' ? null : sub[tab]
+  // swipe orizzontale sul contenuto: scheda precedente o successiva della sezione (Up next, Discover, Library, Stats)
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const el = e.target as HTMLElement
+    touch.current = el.closest('.shelf, .chips, .tcard, .seg, input, select, textarea, .grip, .tools, video, .wrapcard') || e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const t0 = touch.current; touch.current = null
+    if (!t0 || tab === 'wrap' || settings) return
+    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t0.t > 800) return
+    const list = SUBS[tab].map(([v]) => v), k = list.indexOf(sub[tab]) + (dx < 0 ? 1 : -1)
+    if (k >= 0 && k < list.length) { setSub({ ...sub, [tab]: list[k] }); scrollTo(0, 0) }
+  }
   const toSort = Object.values(items).filter((i) => i.kind === 'game' && !i.statusByUser && i.status === 'backlog' && !i.deleted).length
 
   return (
     <>
-      <main>
+      <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <header className="top">
           <h1>{settings ? 'Settings' : TITLE[tab]}</h1>
           <span className="hbtns">
@@ -83,7 +97,7 @@ export default function App() {
                 <button className="pill" onClick={() => setSettings(true)}>Open Settings</button>
               </div>
             )}
-            {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} />}
+            {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} save={save} />}
             {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
             {tab === 'games' && cur === 'discover' && <Triage inline items={items} save={(i) => save(i)} />}
             {tab !== 'wrap' && cur === 'stats' && <Stats items={secItems} snaps={s.snaps} sec={tab} />}
