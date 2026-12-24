@@ -9,6 +9,8 @@
 //   node tools/steam-sync.mjs --url https://<server> --key-file ~/Developer/SYNC-KEY.txt --write  (scrive)
 //   ... --import         (una volta: porta in Backlog le raccolte che avevi già su Steam, vedi OLD)
 //   ... --remove-old     (con --write: toglie da Steam le vecchie raccolte di OLD, dopo averle importate)
+//   ... --auto           (per il giro automatico: come --write, ma muto se Steam è aperto o se non c'è nulla da cambiare;
+//                         ignora --import, --remove-old e --unhide)
 // Opzioni: --unhide (rende di nuovo visibili i giochi nascosti che in Backlog hanno un altro stato scelto), --steam <cartella di Steam> (se non è quella standard), --user <id3> (se ci sono più account).
 
 import fs from 'node:fs'
@@ -18,7 +20,8 @@ import { execSync } from 'node:child_process'
 
 const args = process.argv.slice(2)
 const opt = (n) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : undefined }
-const flag = (n) => args.includes('--' + n)
+const AUTO = args.includes('--auto')
+const flag = (n) => AUTO ? n === 'write' : args.includes('--' + n)
 const home = (p) => p?.replace(/^~(?=\/|\\|$)/, os.homedir())
 
 // raccolte gestite da Backlog: id fisso, così a ogni giro si riscrivono (non si duplicano)
@@ -44,7 +47,7 @@ const OLD = [
   { re: /\bmeh\b|maybe/i, status: 'maybe' },
 ]
 
-function die(msg) { console.error('Errore: ' + msg); process.exit(1) }
+function die(msg) { console.error((AUTO ? new Date().toISOString() + ' ' : '') + 'Errore: ' + msg); process.exit(1) }
 
 function steamRoot() {
   const given = home(opt('steam'))
@@ -63,10 +66,11 @@ function steamRunning() {
     if (process.platform === 'win32') return /steam\.exe/i.test(execSync('tasklist', { encoding: 'utf8' }))
     const out = execSync('ps -axo comm', { encoding: 'utf8' })
     return out.split('\n').some((l) => /(^|\/)(steam_osx|steam|steamwebhelper)$/i.test(l.trim()) || /Steam Helper/.test(l))
-  } catch { return false }
+  } catch { return true } // nel dubbio non si scrive
 }
 
 async function main() {
+  if (AUTO && steamRunning()) return
   const url = opt('url')?.replace(/\/$/, '')
   const keyFile = home(opt('key-file'))
   if (!url || !keyFile) die('servono --url e --key-file')
@@ -137,8 +141,14 @@ async function main() {
     return
   }
 
+  const touched = []
+  const sameSet = (a = [], b = []) => { const x = new Set(a), y = new Set(b); return x.size === y.size && [...x].every((v) => y.has(v)) }
   const put = (key, value) => {
     const e = get(key)
+    // già uguale (stesso nome e stessi giochi): non si tocca
+    const cur = e && !e[1].is_deleted ? parse(e) : undefined
+    if (cur && cur.name === value.name && sameSet(cur.added, value.added)) return
+    touched.push(key)
     const rec = { key, timestamp: ts, value: JSON.stringify(value), version: e?.[1]?.version ?? '1', conflictResolutionMethod: 'custom', strMethodId: 'union-collections' }
     if (e) { delete e[1].is_deleted; e[1] = { ...e[1], ...rec } } else data.push([key, rec])
   }
@@ -168,19 +178,23 @@ async function main() {
     for (const o of oldColls) { o.e[1] = { ...o.e[1], timestamp: ts, is_deleted: true }; delete o.e[1].value }
     report.push('vecchie raccolte tolte: ' + (oldColls.map((o) => o.v.name).join(', ') || 'nessuna'))
   }
-  console.log('Account Steam ' + user + ' — ' + report.join(' · '))
+  if (!AUTO || touched.length) console.log((AUTO ? new Date().toISOString() + ' ' : '') + 'Account Steam ' + user + ' — ' + report.join(' · '))
   if (!flag('write')) { console.log('Prova: niente scritto. Aggiungi --write per applicare.'); return }
-  if (steamRunning()) die('Steam è aperto: chiudilo (Steam → Quit Steam) e riprova')
+  if (!touched.length && !(flag('remove-old') && oldColls.length)) { if (!AUTO) console.log('Steam è già aggiornato: niente da scrivere.'); return }
+  if (steamRunning()) { if (AUTO) return; die('Steam è aperto: chiudilo (Steam → Quit Steam) e riprova') }
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   fs.copyFileSync(file, file + '.backlog-' + stamp + '.bak')
+  // si tengono solo le ultime 10 copie (il nome contiene la data, quindi l'ordine alfabetico è quello del tempo)
+  const baks = fs.readdirSync(dir).filter((f) => f.startsWith('cloud-storage-namespace-1.json.backlog-') && f.endsWith('.bak')).sort()
+  for (const f of baks.slice(0, -10)) fs.unlinkSync(path.join(dir, f))
   fs.writeFileSync(file, JSON.stringify(data))
   // Steam carica sul cloud le chiavi elencate qui (se il file esiste)
   const mod = path.join(dir, 'cloud-storage-namespace-1.modified.json')
   if (fs.existsSync(mod)) {
     let m = []; try { m = JSON.parse(fs.readFileSync(mod, 'utf8')) } catch {}
     if (Array.isArray(m)) {
-      const keys = ['user-collections.hidden', ...COLLS.map((c) => 'user-collections.' + c.id).filter(get), ...(flag('remove-old') ? oldColls.map((o) => o.e[0]) : [])]
+      const keys = [...touched, ...(flag('remove-old') ? oldColls.map((o) => o.e[0]) : [])]
       fs.writeFileSync(mod, JSON.stringify([...new Set([...m, ...keys])]))
     }
   }
