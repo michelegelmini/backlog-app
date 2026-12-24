@@ -105,28 +105,34 @@ async function main() {
   if (flag('import')) {
     const byApp = new Map(steam.map((it) => [appOf(it), it]))
     const pick = new Map() // appid → regola OLD (la prima in ordine vince)
-    for (const r of OLD) for (const o of oldColls) if (r.re.test(o.v.name)) for (const a of o.v.added ?? []) if (!pick.has(a)) pick.set(a, r)
     const hiddenNow = (() => { const h = get('user-collections.hidden'); return new Set((h && parse(h))?.added ?? []) })()
-    for (const a of hiddenNow) if (!pick.has(a)) pick.set(a, { status: 'hidden' })
+    // i nascosti a mano su Steam vincono su tutto tranne Finished
+    for (const r of OLD) {
+      for (const o of oldColls) if (r.re.test(o.v.name)) for (const a of o.v.added ?? []) if (!pick.has(a)) pick.set(a, r)
+      if (r.force) for (const a of hiddenNow) if (!pick.has(a)) pick.set(a, { status: 'hidden' })
+    }
     const now = Date.now(); const day = new Date().toISOString().slice(0, 10)
-    const out = []; const cnt = {}; let missing = 0, kept = 0
+    const out = []; const cnt = {}; const missing = []; let kept = 0
     for (const [a, r] of pick) {
-      const it = byApp.get(a); if (!it) { missing++; continue }
+      const it = byApp.get(a); if (!it) { missing.push(a); continue }
       if (it.statusByUser && !r.force) { kept++; continue }
       if (it.status === r.status && !!it.fun === !!r.fun && it.statusByUser) continue
       const n = { ...it, status: r.status, statusByUser: true, t: now }
       if (r.fun) n.fun = true; else delete n.fun
       if (r.status !== 'backlog') delete n.queue
+      if (r.status === 'done') n.finishedAt = it.finishedAt ?? it.lastPlayed // come nello smistamento dell'app
       if (r.status === 'playing' && !n.startedAt) n.startedAt = day
       out.push(n); cnt[r.status + (r.fun ? ' (fun)' : '')] = (cnt[r.status + (r.fun ? ' (fun)' : '')] ?? 0) + 1
     }
     console.log('Raccolte vecchie trovate: ' + oldColls.map((o) => `${o.v.name} (${(o.v.added ?? []).length})`).join(', '))
-    console.log('Import in Backlog: ' + (Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(' · ') || 'niente da cambiare') + ` · lasciati come li avevi scelti: ${kept} · non in Backlog: ${missing}`)
+    console.log('Import in Backlog: ' + (Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(' · ') || 'niente da cambiare') + ` · lasciati come li avevi scelti: ${kept} · non in Backlog: ${missing.length}${missing.length ? ' (id ' + missing.join(', ') + ')' : ''}`)
     if (!flag('write')) { console.log('Prova: niente scritto. Aggiungi --write per applicare.'); return }
     if (out.length) {
-      const r2 = await fetch(url + '/api/state/items', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ items: out }) })
+      const r2 = await fetch(url + '/api/state/items', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ items: Object.fromEntries(out.map((n) => [n.id, n])) }) }) // il server vuole un oggetto id → titolo
       if (!r2.ok) die('server: HTTP ' + r2.status)
-      console.log('Backlog aggiornato: ' + out.length + ' giochi.')
+      const saved = (await r2.json()).saved
+      if (saved !== out.length) die(`salvati solo ${saved} giochi su ${out.length}: non usare --remove-old`)
+      console.log('Backlog aggiornato: ' + saved + ' giochi.')
     }
     return
   }
