@@ -1,0 +1,2 @@
+# Sync to Steam
+`tools/steam-sync.mjs` copia gli stati di Backlog nelle raccolte di Steam (Up next, Playing, Want to play, Not sure, Played, Dropped) e mette i "Not interested" tra i giochi nascosti. Da lanciare con Steam chiuso, su qualsiasi computer con Steam: le raccolte passano dal cloud di Steam agli altri. Istruzioni in testa al file. Metodo non ufficiale: fa sempre una copia del file prima di scrivere.
