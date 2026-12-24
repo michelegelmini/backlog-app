@@ -33,6 +33,7 @@ export async function watchAutoLink(key, items, max = 10) {
   const now = today()
   const todo = Object.values(items)
     .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && !i.ext?.motnId && i.ext?.motnTried !== now)
+    .sort((a, b) => (a.ext?.motnTried ?? '').localeCompare(b.ext?.motnTried ?? '')) // a turno: prima quelli provati da più tempo
     .slice(0, max)
   const patch = {}
   for (const i of todo) {
