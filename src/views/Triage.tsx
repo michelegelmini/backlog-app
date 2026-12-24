@@ -72,6 +72,7 @@ export function Triage({ items, save, onClose }: { items: Record<string, Item>; 
             <button className="chip" onClick={() => decide('backlog', { queue: queueMax + 1 })}>Up next</button>
             <button className="chip" onClick={() => decide('playing')}>Playing now</button>
             <button className="chip" onClick={() => decide('done')}>Finished</button>
+            <button className="chip" onClick={() => decide('endless')}>Endless</button>
             <button className="chip" onClick={() => decide('dropped')}>Dropped</button>
             <button className="chip" onClick={() => setDone((d) => [...d, cur.id])}>Decide later</button>
           </div>

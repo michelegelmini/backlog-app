@@ -3,8 +3,8 @@
 export type Kind = 'game' | 'film' | 'series'
 export type Platform = 'steam' | 'ps5' | 'ps4' | 'switch' | 'pc' | 'other'
 // backlog = da giocare/guardare; playing = in corso; done = finito; dropped = abbandonato;
-// maybe = non so se ci giocherò (smistamento, scelta di mezzo); wishlist = non ancora mio; hidden = non mi interessa (strumenti, demo, regali mai voluti)
-export type Status = 'backlog' | 'maybe' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
+// maybe = non so se ci giocherò (smistamento, scelta di mezzo); endless = gioco senza fine che riapro ogni tanto (Factorio, Cities: Skylines), con fun = solo cazzeggio; wishlist = non ancora mio; hidden = non mi interessa (strumenti, demo, regali mai voluti)
+export type Status = 'backlog' | 'maybe' | 'endless' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
 
 export interface Item {
   id: string // es. steam-570, psn-PPSA01234_00, film-1690, man-k3j2
@@ -24,6 +24,7 @@ export interface Item {
   modes?: string[] // categorie dello Store di Steam (Single-player, Online PvP…)
   reviews?: { desc: string; pct: number; n: number; src: string } // valutazione degli utenti (Steam)
   stags?: string[] // tag degli utenti di Steam (SteamSpy), per l'avviso horror
+  fun?: boolean // con status endless: "Just for fun" (cazzeggio)
   rating?: number // 1–10
   notes?: string
   addedAt: string // AAAA-MM-GG

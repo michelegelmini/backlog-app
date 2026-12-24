@@ -7,6 +7,8 @@
 // Uso:
 //   node tools/steam-sync.mjs --url https://<server> --key-file ~/Developer/SYNC-KEY.txt          (prova, non scrive)
 //   node tools/steam-sync.mjs --url https://<server> --key-file ~/Developer/SYNC-KEY.txt --write  (scrive)
+//   ... --import         (una volta: porta in Backlog le raccolte che avevi già su Steam, vedi OLD)
+//   ... --remove-old     (con --write: toglie da Steam le vecchie raccolte di OLD, dopo averle importate)
 // Opzioni: --unhide (rende di nuovo visibili i giochi nascosti che in Backlog hanno un altro stato scelto), --steam <cartella di Steam> (se non è quella standard), --user <id3> (se ci sono più account).
 
 import fs from 'node:fs'
@@ -21,12 +23,25 @@ const home = (p) => p?.replace(/^~(?=\/|\\|$)/, os.homedir())
 
 // raccolte gestite da Backlog: id fisso, così a ogni giro si riscrivono (non si duplicano)
 const COLLS = [
-  { id: 'uc-backlog-upnext', name: 'Up next', match: (it) => it.queue != null && ['backlog', 'playing', 'maybe'].includes(it.status) },
-  { id: 'uc-backlog-playing', name: 'Playing', match: (it) => it.status === 'playing' },
-  { id: 'uc-backlog-want', name: 'Want to play', match: (it) => it.status === 'backlog' && it.statusByUser }, // quelli importati e mai smistati sono 'backlog' senza statusByUser: restano fuori
-  { id: 'uc-backlog-maybe', name: 'Not sure', match: (it) => it.status === 'maybe' },
-  { id: 'uc-backlog-played', name: 'Played', match: (it) => it.status === 'done' },
-  { id: 'uc-backlog-dropped', name: 'Dropped', match: (it) => it.status === 'dropped' },
+  { id: 'uc-backlog-playing', name: '01 - Playing', match: (it) => it.status === 'playing' },
+  { id: 'uc-backlog-want', name: '02 - Want to play', match: (it) => it.status === 'backlog' && it.statusByUser }, // importati e mai smistati: restano fuori
+  { id: 'uc-backlog-maybe', name: '03 - Not sure', match: (it) => it.status === 'maybe' },
+  { id: 'uc-backlog-endless', name: '04 - Endless', match: (it) => it.status === 'endless' && !it.fun },
+  { id: 'uc-backlog-fun', name: '05 - Just for fun', match: (it) => it.status === 'endless' && it.fun },
+  { id: 'uc-backlog-played', name: '06 - Played', match: (it) => it.status === 'done' },
+  { id: 'uc-backlog-dropped', name: '07 - Dropped', match: (it) => it.status === 'dropped' },
+  { id: 'uc-backlog-upnext', name: '00 - Up next', match: (it) => it.queue != null && ['backlog', 'playing', 'maybe'].includes(it.status) },
+]
+
+// vecchie raccolte di Michele su Steam (24/12/2026) → stato in Backlog. Ordine = precedenza se un gioco è in più raccolte.
+// Finished vince sempre, anche sullo stato già scelto in Backlog (regola di Michele); le altre solo sui giochi non ancora smistati.
+const OLD = [
+  { re: /finished/i, status: 'done', force: true },
+  { re: /playing/i, status: 'playing' },
+  { re: /fucking/i, status: 'endless', fun: true },
+  { re: /endless/i, status: 'endless' },
+  { re: /\btry\b/i, status: 'backlog' },
+  { re: /\bmeh\b|maybe/i, status: 'maybe' },
 ]
 
 function die(msg) { console.error('Errore: ' + msg); process.exit(1) }
@@ -83,6 +98,39 @@ async function main() {
   const parse = (e) => { try { return JSON.parse(e[1].value) } catch { return undefined } }
 
   const ts = Math.floor(Date.now() / 1000)
+  const ours = new Set(COLLS.map((c) => 'user-collections.' + c.id))
+  const oldColls = data.filter((e) => e[0].startsWith('user-collections.uc-') && !ours.has(e[0]) && !e[1].is_deleted)
+    .map((e) => ({ e, v: parse(e) })).filter((o) => o.v && OLD.some((r) => r.re.test(o.v.name ?? '')))
+
+  if (flag('import')) {
+    const byApp = new Map(steam.map((it) => [appOf(it), it]))
+    const pick = new Map() // appid → regola OLD (la prima in ordine vince)
+    for (const r of OLD) for (const o of oldColls) if (r.re.test(o.v.name)) for (const a of o.v.added ?? []) if (!pick.has(a)) pick.set(a, r)
+    const hiddenNow = (() => { const h = get('user-collections.hidden'); return new Set((h && parse(h))?.added ?? []) })()
+    for (const a of hiddenNow) if (!pick.has(a)) pick.set(a, { status: 'hidden' })
+    const now = Date.now(); const day = new Date().toISOString().slice(0, 10)
+    const out = []; const cnt = {}; let missing = 0, kept = 0
+    for (const [a, r] of pick) {
+      const it = byApp.get(a); if (!it) { missing++; continue }
+      if (it.statusByUser && !r.force) { kept++; continue }
+      if (it.status === r.status && !!it.fun === !!r.fun && it.statusByUser) continue
+      const n = { ...it, status: r.status, statusByUser: true, t: now }
+      if (r.fun) n.fun = true; else delete n.fun
+      if (r.status !== 'backlog') delete n.queue
+      if (r.status === 'playing' && !n.startedAt) n.startedAt = day
+      out.push(n); cnt[r.status + (r.fun ? ' (fun)' : '')] = (cnt[r.status + (r.fun ? ' (fun)' : '')] ?? 0) + 1
+    }
+    console.log('Raccolte vecchie trovate: ' + oldColls.map((o) => `${o.v.name} (${(o.v.added ?? []).length})`).join(', '))
+    console.log('Import in Backlog: ' + (Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(' · ') || 'niente da cambiare') + ` · lasciati come li avevi scelti: ${kept} · non in Backlog: ${missing}`)
+    if (!flag('write')) { console.log('Prova: niente scritto. Aggiungi --write per applicare.'); return }
+    if (out.length) {
+      const r2 = await fetch(url + '/api/state/items', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ items: out }) })
+      if (!r2.ok) die('server: HTTP ' + r2.status)
+      console.log('Backlog aggiornato: ' + out.length + ' giochi.')
+    }
+    return
+  }
+
   const put = (key, value) => {
     const e = get(key)
     const rec = { key, timestamp: ts, value: JSON.stringify(value), version: e?.[1]?.version ?? '1', conflictResolutionMethod: 'custom', strMethodId: 'union-collections' }
@@ -110,6 +158,10 @@ async function main() {
   put(hk, { ...hv, id: 'hidden', added, removed: (hv.removed ?? []).filter((a) => !want.has(a)) })
   report.push(`Hidden: ${added.length} (${newHidden} nuovi, ${unhidden} tolti)`)
 
+  if (flag('remove-old')) {
+    for (const o of oldColls) { o.e[1] = { ...o.e[1], timestamp: ts, is_deleted: true }; delete o.e[1].value }
+    report.push('vecchie raccolte tolte: ' + (oldColls.map((o) => o.v.name).join(', ') || 'nessuna'))
+  }
   console.log('Account Steam ' + user + ' — ' + report.join(' · '))
   if (!flag('write')) { console.log('Prova: niente scritto. Aggiungi --write per applicare.'); return }
   if (steamRunning()) die('Steam è aperto: chiudilo (Steam → Quit Steam) e riprova')
@@ -122,7 +174,7 @@ async function main() {
   if (fs.existsSync(mod)) {
     let m = []; try { m = JSON.parse(fs.readFileSync(mod, 'utf8')) } catch {}
     if (Array.isArray(m)) {
-      const keys = ['user-collections.hidden', ...COLLS.map((c) => 'user-collections.' + c.id).filter(get)]
+      const keys = ['user-collections.hidden', ...COLLS.map((c) => 'user-collections.' + c.id).filter(get), ...(flag('remove-old') ? oldColls.map((o) => o.e[0]) : [])]
       fs.writeFileSync(mod, JSON.stringify([...new Set([...m, ...keys])]))
     }
   }

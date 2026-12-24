@@ -8,7 +8,7 @@ import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
-const ORDER: Status[] = ['backlog', 'maybe', 'playing', 'done', 'dropped', 'wishlist', 'hidden']
+const ORDER: Status[] = ['backlog', 'maybe', 'playing', 'endless', 'done', 'dropped', 'wishlist', 'hidden']
 
 export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; all: Item[]; save: (i: Item) => void; remove: (i: Item) => void; onClose: () => void }) {
   const [i, setI] = useState(item)
@@ -56,9 +56,12 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
       <div className="field">
         <span className="lab">Status</span>
         <div className="chips">
-          {ORDER.map((s) => <button key={s} className="chip" aria-pressed={i.status === s} onClick={() => setStatus(s)}>{word(s)}</button>)}
+          {ORDER.filter((s) => s !== 'endless' || i.kind === 'game').map((s) => <button key={s} className="chip" aria-pressed={i.status === s} onClick={() => setStatus(s)}>{word(s)}</button>)}
         </div>
       </div>
+      {i.status === 'endless' && (
+        <label className="field toggle"><input type="checkbox" checked={!!i.fun} onChange={(e) => set({ fun: e.target.checked })} /> Just for fun <span className="muted small">(messing around, no goal)</span></label>
+      )}
 
       <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>
 

@@ -56,3 +56,4 @@
 - Trailer: il primo del gioco su Steam (non l'ultimo, spesso di un'espansione); quando parte si vede intero, sopra i pulsanti.
 - Anni 2018–2022: date di inizio e fine ricavate dal diagramma del vecchio foglio (PDF "Day", barre per gioco), allineate con la colonna "Tot days"; ore del foglio per i giochi senza ore importate. Stima: un gioco a cavallo di due anni conta solo i giorni dentro l'anno.
 - Icona (23/12): scaffale di vetro con tre custodie (verde, blu, rossa che cade), versioni chiara, scura e tinted. Sorgenti in tools/icona/.
+- Steam (24/12): Backlog decide le raccolte di Steam (tools/steam-sync.mjs). Import unico dalle vecchie raccolte: Finished → Played sempre; playing → Playing; MEH/Maybe → Not sure; Try → Want to play; Endless → Endless; Fuckingaround → Endless + Just for fun; nascosti → Not interested (solo se non smistati). Nuovo stato endless (+ fun).
