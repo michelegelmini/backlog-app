@@ -5,7 +5,7 @@ import { fillGenres } from './genres.js'
 import { watchAutoLink, watchCheck, watchShow } from './streaming.js'
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
-import { cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
+import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
 
@@ -144,6 +144,16 @@ export class BacklogState extends DurableObject {
   async clearAlerts() {
     const st = (await this.ctx.storage.get('st')) ?? {}
     await this.ctx.storage.put('st', { ...st, alerts: [] })
+  }
+
+  // ore arrivate in ritardo (Steam Deck offline): l'aumento di oggi va al giorno in cui si è giocato
+  async backdate(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'date' }
+    await this.snapshot()
+    const snaps = [...(await this.ctx.storage.list({ prefix: 'snap:' }))].map(([, v]) => v)
+    const { put, delta } = backdateSnaps(snaps, date, today())
+    for (const sn of put) await this.ctx.storage.put('snap:' + sn.date, sn)
+    return { delta, written: put.map((s) => s.date) }
   }
 
   async snapshot() {

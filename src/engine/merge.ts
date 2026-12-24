@@ -201,3 +201,32 @@ export function multiOnly(i: Pick<Item, 'title' | 'modes' | 'stags' | 'about'>):
   const top = i.stags?.slice(0, 6) ?? []
   return top.includes('Massively Multiplayer') && !i.stags?.includes('Singleplayer')
 }
+
+// Ore arrivate in ritardo (es. Steam Deck offline): l'aumento tra l'ultima istantanea e quella di oggi
+// viene spostato al giorno `date` in cui si è giocato davvero. Si crea l'istantanea del giorno prima
+// (senza l'aumento) e quella di `date` (con l'aumento), e l'aumento si aggiunge a tutte quelle in mezzo.
+export function backdateSnaps(snaps: Snapshot[], date: string, now: string): { put: Snapshot[]; delta: Record<string, number> } {
+  const list = [...snaps].sort((a, b) => a.date.localeCompare(b.date))
+  const cur = list.find((s) => s.date === now)
+  const prev = [...list].reverse().find((s) => s.date < now)
+  if (!cur || !prev || date >= now) return { put: [], delta: {} }
+  const delta: Record<string, number> = {}
+  for (const [id, m] of Object.entries(cur.minutes)) {
+    const d = m - (prev.minutes[id] ?? 0)
+    if (d > 0 && id.startsWith('steam-')) delta[id] = d
+  }
+  if (!Object.keys(delta).length) return { put: [], delta }
+  const add = (s: Snapshot): Snapshot => {
+    const minutes = { ...s.minutes }
+    for (const [id, d] of Object.entries(delta)) minutes[id] = (minutes[id] ?? 0) + d
+    return { date: s.date, minutes }
+  }
+  const dayBefore = new Date(Date.parse(date + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10)
+  const base = list.filter((s) => s.date <= date).pop() ?? list[0] // istantanea da cui partire per i giorni nuovi
+  const put: Snapshot[] = []
+  if (!list.some((s) => s.date === dayBefore)) put.push({ date: dayBefore, minutes: { ...base.minutes } })
+  const exact = list.find((s) => s.date === date)
+  put.push(add(exact ?? { date, minutes: base.minutes }))
+  for (const s of list) if (s.date > date && s.date < now) put.push(add(s))
+  return { put, delta }
+}
