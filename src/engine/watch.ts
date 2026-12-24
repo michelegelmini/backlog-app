@@ -2,7 +2,7 @@
 import type { Item } from './types'
 
 export interface WatchOpt { service: string; name: string; type: string; link: string }
-export interface WatchHit { motnId: string; kind: 'film' | 'series'; title: string; year?: number; cover?: string; opts: WatchOpt[] }
+export interface WatchHit { motnId: string; kind: 'film' | 'series'; title: string; year?: number; cover?: string; opts: WatchOpt[]; genres?: string[]; runtime?: number; about?: string }
 
 const TYPE_ORDER = ['subscription', 'free', 'addon', 'rent', 'buy']
 
@@ -29,6 +29,9 @@ export function hitOf(show: any, country = 'it'): WatchHit | null {
     motnId: String(show.id), kind: show.showType === 'series' ? 'series' : 'film', title: String(show.title),
     year: show.releaseYear ?? show.firstAirYear, cover: typeof cover === 'string' && cover.startsWith('https://') ? cover : undefined,
     opts: optsOf(show, country),
+    genres: Array.isArray(show.genres) ? show.genres.map((g: any) => String(g?.name ?? '')).filter(Boolean).slice(0, 4) : undefined,
+    runtime: typeof show.runtime === 'number' && show.runtime > 0 ? show.runtime : undefined,
+    about: typeof show.overview === 'string' ? show.overview.slice(0, 600) : undefined,
   }
 }
 

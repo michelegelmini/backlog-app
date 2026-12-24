@@ -230,3 +230,4 @@ details.more[open] summary::after{transform:rotate(90deg)}
 .mini.watch{background:var(--acc);color:#fff}
 .mini.watch .muted{color:#fffc}
 .mini.watch.mine{background:var(--acc);color:#fff}
+.mini.off,.pill.off{background:var(--bg2);color:var(--ink3);cursor:default}

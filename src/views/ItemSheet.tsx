@@ -56,9 +56,11 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
             </div>
           </div>
           <div className="facts">
-            {watchNow && <a className="pill" href={safe(watchNow.link)} target="_blank" rel="noopener noreferrer">▶ {watchNow.name}</a>}
+            {watchNow ? <a className="pill" href={safe(watchNow.link)} target="_blank" rel="noopener noreferrer">▶ Watch on {watchNow.name}</a> : <span className="pill off" aria-disabled="true">▶ Not streaming in Italy</span>}
             <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
-            {['backlog', 'wishlist'].includes(i.status) && <button className={`mini ${inQueue ? 'mine' : ''}`} onClick={toggleQueue}>{inQueue ? '✓ Up next' : '+ Up next'}</button>}
+            {['backlog', 'wishlist'].includes(i.status)
+              ? <button className="mini mine" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}>✓ In wishlist</button>
+              : <button className="mini" onClick={() => setStatus('backlog')}>+ Wishlist</button>}
           </div>
           {i.about && <p className={`about ${more ? '' : 'clamp'}`} onClick={() => setMore(!more)}>{i.about}</p>}
         </>

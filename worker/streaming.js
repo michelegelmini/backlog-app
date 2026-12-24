@@ -28,6 +28,9 @@ export async function watchOf(key, motnId) {
   return (await watchShow(key, motnId))?.opts ?? null
 }
 
+/** Generi, durata e trama dal catalogo, solo se mancano */
+export const extra = (i, h) => ({ ...(!i.genres?.length && h.genres?.length ? { genres: h.genres } : {}), ...(!i.runtime && h.runtime && i.kind === 'film' ? { runtime: h.runtime } : {}), ...(!i.about && h.about ? { about: h.about } : {}) })
+
 /** Collega da solo al catalogo i film e le serie da vedere: stesso titolo e anno ±1 (vedi pickHit). Una ricerca per titolo */
 export async function watchAutoLink(key, items, max = 10) {
   const now = today()
@@ -41,7 +44,7 @@ export async function watchAutoLink(key, items, max = 10) {
     try { hits = await watchSearch(key, i.kind, i.title) } catch (e) { if (/limit|key/.test(e.message)) break; continue }
     const h = pickHit(hits, i.title, i.year, i.kind)
     patch[i.id] = h
-      ? { ...i, cover: i.cover?.startsWith('https://') ? i.cover : h.cover ?? i.cover, year: i.year ?? h.year, ext: { ...i.ext, motnId: h.motnId, motnTried: now }, watch: { at: now, opts: h.opts } }
+      ? { ...i, ...extra(i, h), cover: i.cover?.startsWith('https://') ? i.cover : h.cover ?? i.cover, year: i.year ?? h.year, ext: { ...i.ext, motnId: h.motnId, motnTried: now }, watch: { at: now, opts: h.opts } }
       : { ...i, ext: { ...i.ext, motnTried: now } }
   }
   return patch
@@ -56,11 +59,29 @@ export async function watchCheck(key, items, mine, max = 20) {
     .slice(0, max)
   const patch = {}, alerts = []
   for (const i of todo) {
-    let opts
-    try { opts = await watchOf(key, i.ext.motnId) } catch (e) { if (/limit|key/.test(e.message)) break; continue }
-    if (!opts) continue
-    alerts.push(...newArrivals(i, opts, mine, now))
-    patch[i.id] = { ...i, watch: { at: now, opts } }
+    let h
+    try { h = await watchShow(key, i.ext.motnId) } catch (e) { if (/limit|key/.test(e.message)) break; continue }
+    if (!h) continue
+    alerts.push(...newArrivals(i, h.opts, mine, now))
+    patch[i.id] = { ...i, ...extra(i, h), watch: { at: now, opts: h.opts } }
   }
   return { patch, alerts }
+}
+
+/** Generi (e durata, trama) per i film e le serie già visti che non li hanno: una richiesta per titolo, pochi per notte */
+export async function watchInfo(key, items, max = 15) {
+  const now = today()
+  const todo = Object.values(items)
+    .filter((i) => i.kind !== 'game' && !i.deleted && !i.genres?.length && i.ext?.wiTried !== now && i.ext?.wiTried !== 'none')
+    .slice(0, max)
+  const patch = {}
+  for (const i of todo) {
+    let h = null
+    try {
+      h = i.ext?.motnId ? await watchShow(key, i.ext.motnId) : pickHit(await watchSearch(key, i.kind, i.title), i.title, i.year, i.kind)
+    } catch (e) { if (/limit|key/.test(e.message)) break; continue }
+    const add = h ? extra(i, h) : {}
+    patch[i.id] = Object.keys(add).length ? { ...i, ...add } : { ...i, ext: { ...i.ext, wiTried: h ? 'none' : now } }
+  }
+  return patch
 }

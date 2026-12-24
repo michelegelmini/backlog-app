@@ -2,7 +2,7 @@
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
-import { watchAutoLink, watchCheck, watchShow } from './streaming.js'
+import { extra, watchAutoLink, watchCheck, watchInfo, watchShow } from './streaming.js'
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
@@ -86,7 +86,7 @@ export class BacklogState extends DurableObject {
     const opts = hit?.opts
     // la locandina del catalogo sostituisce quella mancante
     const cover = item.cover?.startsWith('https://') ? item.cover : hit?.cover ?? item.cover
-    const next = { ...item, cover, ext: { ...item.ext, motnId: motnId || undefined }, watch: opts ? { at: today(), opts } : undefined, t: Date.now() }
+    const next = { ...item, ...(hit ? extra(item, hit) : {}), cover, ext: { ...item.ext, motnId: motnId || undefined }, watch: opts ? { at: today(), opts } : undefined, t: Date.now() }
     await this.ctx.storage.put('i:' + id, next)
     return next
   }
@@ -106,6 +106,16 @@ export class BacklogState extends DurableObject {
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
     return { done: Object.values(patch).filter((v) => v.runtime).length, tried: Object.keys(patch).length, left }
+  }
+
+  async watchInfo(max) {
+    const key = await this.secret('motnKey')
+    if (!key) return { done: 0 }
+    const patch = await watchInfo(key, await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { done: Object.values(patch).filter((v) => v.genres?.length).length, tried: Object.keys(patch).length }
   }
 
   // collega da soli al catalogo i film e le serie da vedere aggiunti di recente

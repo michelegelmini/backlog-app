@@ -8,8 +8,9 @@ export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Fi
 
 export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item; mine: string[]; open: (i: Item) => void; note?: string; grip?: React.ReactNode; links?: boolean }) {
   // un solo servizio (prima i miei abbonamenti), con ▶ = apre il film; accanto il trailer
-  const o = links ? streamable(i.watch?.opts, mine)[0] : undefined
-  const more = links ? streamable(i.watch?.opts, mine).length - 1 : 0
+  const o = streamable(i.watch?.opts, mine)[0]
+  const more = streamable(i.watch?.opts, mine).length - 1
+  void links
   return (
     <>
       <span className="wmain">
@@ -23,6 +24,7 @@ export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item;
         </button>
         <span className="wacts">
           {o && <a className={`mini watch ${mine.includes(o.service) ? 'mine' : ''}`} href={safe(o.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${o.name}`}>▶ Watch on {o.name}{more > 0 ? <span className="muted"> +{more}</span> : null}</a>}
+          {!o && <span className="mini off" aria-disabled="true">▶ Not streaming in Italy</span>}
           <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>Trailer</a>
         </span>
       </span>
