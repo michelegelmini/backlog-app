@@ -6,7 +6,7 @@ import { Cover, hours, Sheet, Trailer, where } from '../ui'
 
 type Order = 'never' | 'played'
 
-export function Triage({ items, save, onClose }: { items: Record<string, Item>; save: (i: Item) => void; onClose: () => void }) {
+export function Triage({ items, save, onClose, inline }: { items: Record<string, Item>; save: (i: Item) => void; onClose?: () => void; inline?: boolean }) {
   const [order, setOrder] = useState<Order>('never')
   const [done, setDone] = useState<string[]>([])
   const list = useMemo(() => Object.values(items).filter(untriaged).sort((a, b) =>
@@ -46,7 +46,7 @@ export function Triage({ items, save, onClose }: { items: Record<string, Item>; 
   }
 
   return (
-    <Sheet title="Sort your games" onClose={onClose}>
+    <Wrapper inline={inline} onClose={onClose}>
       <div className="seg small" role="group" aria-label="Order">
         <button aria-pressed={order === 'never'} onClick={() => { setOrder('never'); setDone([]) }}>Never opened first</button>
         <button aria-pressed={order === 'played'} onClick={() => { setOrder('played'); setDone([]) }}>Most played first</button>
@@ -83,6 +83,11 @@ export function Triage({ items, save, onClose }: { items: Record<string, Item>; 
           </div>
         </div>
       ) : <p className="pad">All sorted. Nice.</p>}
-    </Sheet>
+    </Wrapper>
   )
+}
+
+// dentro la sezione Discover è una pagina; altrove resta un foglio
+function Wrapper({ inline, onClose, children }: { inline?: boolean; onClose?: () => void; children: React.ReactNode }) {
+  return inline ? <div className="discover">{children}</div> : <Sheet title="Sort your games" onClose={onClose ?? (() => {})}>{children}</Sheet>
 }

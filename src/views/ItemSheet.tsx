@@ -63,6 +63,15 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
         <label className="field toggle"><input type="checkbox" checked={!!i.fun} onChange={(e) => set({ fun: e.target.checked })} /> Just for fun <span className="muted small">(messing around, no goal)</span></label>
       )}
 
+      {i.kind !== 'game' && (
+        <div className="field">
+          <span className="lab">Watched on</span>
+          <div className="chips">
+            {['Cinema', 'Netflix', 'Prime Video', 'Disney+', 'Apple TV+', 'NOW', 'Blu-ray', 'Other'].map((v) => <button key={v} className="chip" aria-pressed={i.service === v} onClick={() => set({ service: i.service === v ? undefined : v })}>{v}</button>)}
+          </div>
+        </div>
+      )}
+
       <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>
 
       {i.kind === 'game' && (i.status === 'done' || i.status === 'playing' || i.score || i.rating != null) && (

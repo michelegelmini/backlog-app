@@ -178,3 +178,15 @@ ul.rows{list-style:none;margin:0;padding:0}
 @media (prefers-color-scheme:dark){.b3 span{background:var(--bg3)}.b3.yes span{background:#1f9a3a}}
 .trailer video{scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom));scroll-margin-top:70px}
 .score-line{margin:2px 0;font-size:15px}
+/* barra della sezione e pulsanti in alto */
+.hbtns{display:flex;gap:8px}
+.round.soft{background:var(--bg2);color:var(--ink)}
+.round svg{fill:none}
+.seg.subs{position:sticky;top:calc(env(safe-area-inset-top) + 4px);z-index:5}
+.seg.subs .c{color:var(--acc);font-weight:700}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.discover{padding-bottom:8px}
+.seg.subs button{white-space:nowrap}
+/* Discover come pagina: i tre pulsanti restano sopra la barra in basso */
+.discover .big3{bottom:calc(58px + env(safe-area-inset-bottom));padding:10px 0;margin-bottom:0;background:var(--bg)}
+@media (prefers-color-scheme:dark){.discover .big3{background:var(--bg)}}

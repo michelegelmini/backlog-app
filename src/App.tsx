@@ -1,4 +1,4 @@
-// Backlog: giochi, film e serie in un'unica libreria.
+// Backlog: una sezione per tipo (giochi; film e serie), ognuna con Library, Up next, Discover e Stats; Wrap unico dell'anno.
 import { useEffect, useMemo, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, isDemo, setSyncKey, useBacklog } from './store'
@@ -11,10 +11,16 @@ import { Settings } from './views/Settings'
 import { Stats } from './views/Stats'
 import { Triage } from './views/Triage'
 import { Wrap } from './views/Wrap'
-import { Wishlist } from './views/Wishlist'
+import { inSection, UpNext, type Section } from './views/UpNext'
 
-type Tab = 'library' | 'wishlist' | 'stats' | 'wrap' | 'settings'
-const TABS: [Tab, string, keyof typeof Icon][] = [['library', 'Library', 'lib'], ['wishlist', 'Wishlist', 'heart'], ['stats', 'Stats', 'stats'], ['wrap', 'Wrap', 'wrap'], ['settings', 'Settings', 'gear']]
+type Tab = Section | 'wrap'
+type Sub = 'upnext' | 'discover' | 'library' | 'stats'
+const TABS: [Tab, string, keyof typeof Icon][] = [['games', 'Games', 'pad'], ['watch', 'Watch', 'film'], ['wrap', 'Wrap', 'wrap']]
+const SUBS: Record<Section, [Sub, string][]> = {
+  games: [['upnext', 'Up next'], ['discover', 'Discover'], ['library', 'Library'], ['stats', 'Stats']],
+  watch: [['upnext', 'Up next'], ['library', 'Library'], ['stats', 'Stats']],
+}
+const TITLE: Record<Tab, string> = { games: 'Games', watch: 'Films & series', wrap: 'Wrap' }
 
 // link di collegamento: /#sync=CHIAVE salva la chiave su questo dispositivo e la toglie dall'indirizzo
 const hashKey = /^#sync=([A-Za-z0-9]{16,64})$/.exec(location.hash)?.[1]
@@ -22,10 +28,13 @@ if (hashKey) { setSyncKey(hashKey); history.replaceState(null, '', location.path
 
 export default function App() {
   const { s, sync, save, pull, runImport, demo } = useBacklog()
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') as Tab) || 'library')
+  // ?tab=stats|wrap|settings per le prove con ?demo
+  const qtab = new URLSearchParams(location.search).get('tab')
+  const [tab, setTab] = useState<Tab>(() => (qtab === 'wrap' || qtab === 'watch' ? qtab : 'games'))
+  const [sub, setSub] = useState<Record<Section, Sub>>({ games: qtab === 'stats' ? 'stats' : 'upnext', watch: 'upnext' })
+  const [settings, setSettings] = useState(qtab === 'settings')
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [triage, setTriage] = useState(false)
   const items = useMemo(() => Object.fromEntries(Object.entries(s.items).filter(([, i]) => !i.deleted)), [s.items])
   const open = openId ? items[openId] : null
   // "N" (e ⌘N nell'app per Mac) apre l'aggiunta di un titolo, se non si sta scrivendo
@@ -40,47 +49,61 @@ export default function App() {
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (e.key !== 'n' || e.altKey || el?.closest('input, textarea, select, [role=dialog]')) return
-      e.preventDefault(); setTab('library'); setAdding(true)
+      e.preventDefault(); setAdding(true)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
   }, [])
-  const title = { library: 'Backlog', wishlist: 'Wishlist', stats: 'Stats', wrap: 'Wrap', settings: 'Settings' }[tab]
+  const secItems = useMemo(() => (tab === 'wrap' ? items : Object.fromEntries(Object.entries(items).filter(([, i]) => inSection(tab, i)))), [items, tab])
+  const cur = tab === 'wrap' ? null : sub[tab]
+  const toSort = Object.values(items).filter((i) => i.kind === 'game' && !i.statusByUser && i.status === 'backlog' && !i.deleted).length
 
   return (
     <>
       <main>
         <header className="top">
-          <h1>{title}</h1>
-          {tab === 'library' && <button className="round" aria-label="Add a title" onClick={() => setAdding(true)}>{Icon.plus}</button>}
+          <h1>{settings ? 'Settings' : TITLE[tab]}</h1>
+          <span className="hbtns">
+            {!settings && tab !== 'wrap' && <button className="round" aria-label="Add a title" onClick={() => setAdding(true)}>{Icon.plus}</button>}
+            <button className={`round ${settings ? '' : 'soft'}`} aria-label={settings ? 'Close Settings' : 'Settings'} aria-pressed={settings} onClick={() => { setSettings(!settings); scrollTo(0, 0) }}>{settings ? Icon.close : Icon.gear}</button>
+          </span>
         </header>
-        {sync.err && tab !== 'settings' && <p className="err">Sync: {sync.err}</p>}
-        {tab === 'library' && (Object.keys(items).length ? <Library items={items} open={(i) => setOpenId(i.id)} triage={() => setTriage(true)} alerts={s.st.alerts} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} /> : (
-          <div className="empty">
-            <p><strong>Your library is empty.</strong></p>
-            <p className="muted">Link this device and connect Steam and PlayStation in Settings, or add a title with +.</p>
-            <button className="pill" onClick={() => setTab('settings')}>Open Settings</button>
-          </div>
-        ))}
-        {tab === 'wishlist' && <Wishlist items={items} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} />}
-        {tab === 'stats' && <Stats items={items} snaps={s.snaps} />}
-        {tab === 'wrap' && <Wrap items={items} snaps={s.snaps} />}
-        {tab === 'settings' && <Settings s={s} sync={sync} pull={pull} runImport={runImport} save={save} demo={demo} />}
+        {sync.err && !settings && <p className="err">Sync: {sync.err}</p>}
+        {settings ? <Settings s={s} sync={sync} pull={pull} runImport={runImport} save={save} demo={demo} /> : (
+          <>
+            {tab !== 'wrap' && (
+              <div className="seg subs" role="tablist" aria-label="Section">
+                {SUBS[tab].map(([v, l]) => <button key={v} role="tab" aria-selected={cur === v} aria-pressed={cur === v} onClick={() => { setSub({ ...sub, [tab]: v }); scrollTo(0, 0) }}>{l}{v === 'discover' && toSort ? <span className="c"> {toSort}</span> : null}</button>)}
+              </div>
+            )}
+            {tab !== 'wrap' && !Object.keys(items).length && (
+              <div className="empty">
+                <p><strong>Your library is empty.</strong></p>
+                <p className="muted">Link this device and connect Steam and PlayStation in Settings, or add a title with +.</p>
+                <button className="pill" onClick={() => setSettings(true)}>Open Settings</button>
+              </div>
+            )}
+            {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} />}
+            {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
+            {tab === 'games' && cur === 'discover' && <Triage inline items={items} save={(i) => save(i)} />}
+            {tab !== 'wrap' && cur === 'stats' && <Stats items={secItems} snaps={s.snaps} sec={tab} />}
+            {tab === 'wrap' && <Wrap items={items} snaps={s.snaps} />}
+          </>
+        )}
       </main>
 
       <nav className="tabbar">
         {TABS.map(([t, label, ic]) => (
-          <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); scrollTo(0, 0) }}>{Icon[ic]}<span>{label}</span></button>
+          <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setSettings(false); scrollTo(0, 0) }}>{Icon[ic]}<span>{label}</span></button>
         ))}
       </nav>
 
       {open && <ItemSheet key={open.id} item={open} all={Object.values(items)} save={(i: Item) => save(i)} remove={(i) => save({ ...i, deleted: true })} onClose={() => setOpenId(null)} />}
-      {adding && <AddSheet items={s.items} save={(i) => {
+      {adding && <AddSheet start={tab === 'watch' ? 'film' : 'game'} items={s.items} save={(i) => {
         save(i)
         // film e serie: collegamento automatico al catalogo dello streaming (e locandina), poi si rilegge
         if (i.kind !== 'game' && !isDemo()) setTimeout(() => { call('/api/watch/auto', {}).then(pull).catch(() => {}) }, 2500)
       }} onClose={() => setAdding(false)} />}
-      {triage && <Triage items={items} save={(i) => save(i)} onClose={() => setTriage(false)} />}
     </>
   )
 }

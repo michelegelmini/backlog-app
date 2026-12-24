@@ -7,7 +7,7 @@ import { Cover, hours } from '../ui'
 const M = 'JFMAMJJASOND'.split('')
 const PCOL: Record<string, string> = { steam: 'var(--steam)', ps5: 'var(--ps)', ps4: 'var(--ps4)', switch: 'var(--switch)' }
 
-export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Snapshot[] }) {
+export function Stats({ items, snaps, sec = 'games' }: { items: Record<string, Item>; snaps: Snapshot[]; sec?: 'games' | 'watch' }) {
   const years = useMemo(() => {
     const ys = new Set<number>([new Date().getFullYear()])
     for (const s of snaps) ys.add(Number(s.date.slice(0, 4)))
@@ -31,6 +31,39 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
       <div className="opts">
         <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</select>
       </div>
+      {sec === 'watch' ? (() => {
+        const done = Object.values(items).filter((i) => i.status === 'done' && i.finishedAt?.startsWith(String(year)))
+        const cinema = done.filter((i) => /cinema/i.test(i.service ?? '')).length
+        const svc: Record<string, number> = {}
+        for (const i of done) if (i.service) svc[i.service] = (svc[i.service] ?? 0) + 1
+        const per = Array(12).fill(0) as number[]
+        for (const i of done) per[Number(i.finishedAt!.slice(5, 7)) - 1]++
+        const pmax = Math.max(1, ...per)
+        const mins = done.reduce((a, i) => a + (i.kind === 'film' ? i.runtime ?? 0 : 0), 0)
+        return (
+          <>
+            <div className="kpis">
+              <div className="card"><b>{s.finished.films}</b><span>films watched</span></div>
+              <div className="card"><b>{s.finished.series}</b><span>series finished</span></div>
+              <div className="card"><b>{cinema}</b><span>at the cinema</span></div>
+              <div className="card"><b>{mins ? Math.round(mins / 60) : '–'}</b><span>hours of films</span></div>
+              <div className="card"><b>{Object.values(items).filter((i) => i.status === 'backlog' || i.status === 'wishlist').length}</b><span>in your wishlist</span></div>
+            </div>
+            <section className="card">
+              <h2>Watched per month</h2>
+              <div className="bars" role="img" aria-label={'Watched per month: ' + per.map((m, n) => `${M[n]} ${m}`).join(', ')}>
+                {per.map((m, n) => <div key={n} className="bar"><span className="v">{m || ''}</span><i style={{ height: `${(m / pmax) * 100}%` }} /><span className="l">{M[n]}</span></div>)}
+              </div>
+            </section>
+            {Object.keys(svc).length > 0 && (
+              <section className="card">
+                <h2>Where you watched</h2>
+                <ul className="rows">{Object.entries(svc).sort((a, b) => b[1] - a[1]).map(([k, v]) => <li key={k} className="row"><span className="grow">{k}</span><span className="muted">{v}</span></li>)}</ul>
+              </section>
+            )}
+          </>
+        )
+      })() : (<>
       <div className="kpis">
         <div className="card"><b>{play.estimated ? '~' : ''}{s.hours}</b><span>{play.estimated ? 'hours played (partly estimated)' : late ? `hours since ${late.slice(8)}/${late.slice(5, 7)}` : 'hours played'}</span></div>
         <div className="card"><b>{s.finished.games}</b><span>games finished</span></div>
@@ -91,6 +124,8 @@ export function Stats({ items, snaps }: { items: Record<string, Item>; snaps: Sn
           <ul className="rows">{touched.slice(0, 15).map((i, n) => <li key={i.id} className="row"><span className="num">{n + 1}</span><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{platformName(i.platform)} · last played {i.lastPlayed}</span></span><span className="muted">{hours(i.minutes)}</span></li>)}</ul>
         </section>
       )}
+
+      </>)}
 
       <section className="card">
         <h2>Finished in {year}</h2>

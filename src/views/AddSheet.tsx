@@ -8,8 +8,8 @@ import { Cover, safe, Seg, Sheet } from '../ui'
 type Hit = Pick<Item, 'kind' | 'title' | 'platform' | 'cover' | 'year' | 'genres' | 'runtime' | 'ep' | 'ext'>
 const rid = () => Math.random().toString(36).slice(2, 10)
 
-export function AddSheet({ items, save, onClose }: { items: Record<string, Item>; save: (i: Item) => void; onClose: () => void }) {
-  const [kind, setKind] = useState<Kind>('game')
+export function AddSheet({ items, save, onClose, start = 'game' }: { items: Record<string, Item>; save: (i: Item) => void; onClose: () => void; start?: Kind }) {
+  const [kind, setKind] = useState<Kind>(start)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<Hit[]>([])
   const [err, setErr] = useState('')
@@ -55,7 +55,7 @@ export function AddSheet({ items, save, onClose }: { items: Record<string, Item>
       ) : (
         <label className="field"><span className="lab">Where</span>
           <input list="services" placeholder="Netflix, Cinema…" value={service} onChange={(e) => setService(e.target.value)} />
-          <datalist id="services">{['Netflix', 'Prime Video', 'Disney+', 'Apple TV+', 'NOW', 'Cinema', 'Blu-ray'].map((s) => <option key={s} value={s} />)}</datalist>
+          <datalist id="services">{['Cinema', 'Netflix', 'Prime Video', 'Disney+', 'Apple TV+', 'NOW', 'Blu-ray'].map((s) => <option key={s} value={s} />)}</datalist>
         </label>
       )}
       <label className="field"><span className="lab">Title</span>

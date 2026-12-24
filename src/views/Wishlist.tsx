@@ -8,8 +8,9 @@ import { Cover, fam, safe, Seg, where, ytTrailer } from '../ui'
 type K = 'watch' | 'games'
 type Opt = NonNullable<Item['watch']>['opts'][number]
 
-export function Wishlist({ items, mine, open }: { items: Record<string, Item>; mine: string[]; open: (i: Item) => void }) {
-  const [k, setK] = useState<K>('watch')
+export function Wishlist({ items, mine, open, only }: { items: Record<string, Item>; mine: string[]; open: (i: Item) => void; only?: K }) {
+  const [k0, setK] = useState<K>('watch')
+  const k = only ?? k0
   const all = Object.values(items)
   const films = all.filter((i) => i.kind !== 'game' && (i.status === 'backlog' || i.status === 'wishlist'))
   const byQueue = (a: Item, b: Item) => (a.queue ?? 1e9) - (b.queue ?? 1e9) || a.title.localeCompare(b.title)
@@ -38,7 +39,7 @@ export function Wishlist({ items, mine, open }: { items: Record<string, Item>; m
 
   return (
     <>
-      <Seg label="Show" value={k} onChange={setK} options={[['watch', `Films & series ${films.length}`], ['games', `Games ${games.length}`]]} />
+      {!only && <Seg label="Show" value={k} onChange={setK} options={[['watch', `Films & series ${films.length}`], ['games', `Games ${games.length}`]]} />}
       {k === 'watch' ? (
         <>
           <section>

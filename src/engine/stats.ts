@@ -183,6 +183,8 @@ export function wrap(items: Record<string, Item>, snaps: Snapshot[], year: numbe
     body: `${s.added} added, ${s.cleared} cleared. ${s.neverOpened} games still never opened.`,
   })
   if (watched) slides.push({ kicker: 'On screen', big: String(watched), title: 'films and series', body: `${n(s.finished.films, 'film')} and ${s.finished.series} series finished in ${year}.` })
+  const cine = Object.values(items).filter((i) => i.kind !== 'game' && i.status === 'done' && inYear(i.finishedAt, year) && /cinema/i.test(i.service ?? '')).length
+  if (cine) slides.push({ kicker: 'At the cinema', big: String(cine), title: cine === 1 ? 'film on the big screen' : 'films on the big screen', body: `Out of ${n(s.finished.films, 'film')} watched in ${year}.` })
   return slides
 }
 
