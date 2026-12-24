@@ -111,7 +111,7 @@ async function main() {
       for (const o of oldColls) if (r.re.test(o.v.name)) for (const a of o.v.added ?? []) if (!pick.has(a)) pick.set(a, r)
       if (r.force) for (const a of hiddenNow) if (!pick.has(a)) pick.set(a, { status: 'hidden' })
     }
-    const now = Date.now(); const day = new Date().toISOString().slice(0, 10)
+    const now = Date.now()
     const out = []; const cnt = {}; const missing = []; let kept = 0
     for (const [a, r] of pick) {
       const it = byApp.get(a); if (!it) { missing.push(a); continue }
@@ -121,7 +121,7 @@ async function main() {
       if (r.fun) n.fun = true; else delete n.fun
       if (r.status !== 'backlog') delete n.queue
       if (r.status === 'done') n.finishedAt = it.finishedAt ?? it.lastPlayed // come nello smistamento dell'app
-      if (r.status === 'playing' && !n.startedAt) n.startedAt = day
+      // niente data di inizio inventata: con quella di oggi le vecchie ore finirebbero nelle statistiche dell'anno
       out.push(n); cnt[r.status + (r.fun ? ' (fun)' : '')] = (cnt[r.status + (r.fun ? ' (fun)' : '')] ?? 0) + 1
     }
     console.log('Raccolte vecchie trovate: ' + oldColls.map((o) => `${o.v.name} (${(o.v.added ?? []).length})`).join(', '))
