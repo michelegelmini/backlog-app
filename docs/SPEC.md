@@ -55,3 +55,4 @@
 - Valutazione degli utenti nello smistamento e nella scheda: Steam (conteggi SteamSpy, etichette con le soglie dello Store) o PlayStation Store (stelle) per i giochi solo PlayStation.
 - Trailer: il primo del gioco su Steam (non l'ultimo, spesso di un'espansione); quando parte si vede intero, sopra i pulsanti.
 - Anni 2018–2022: date di inizio e fine ricavate dal diagramma del vecchio foglio (PDF "Day", barre per gioco), allineate con la colonna "Tot days"; ore del foglio per i giochi senza ore importate. Stima: un gioco a cavallo di due anni conta solo i giorni dentro l'anno.
+- Icona (23/12): scaffale di vetro con tre custodie (verde, blu, rossa che cade), versioni chiara, scura e tinted. Sorgenti in tools/icona/.
