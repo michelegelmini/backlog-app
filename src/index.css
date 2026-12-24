@@ -223,3 +223,10 @@ details.more summary{list-style:none;cursor:pointer;min-height:44px;display:flex
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::after{content:'›';font-size:20px;color:var(--ink3);transition:transform .2s}
 details.more[open] summary::after{transform:rotate(90deg)}
+/* riga film: pulsanti affiancati sotto il titolo */
+.wrow .wmain{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 0}
+.wrow .wopen{display:flex;gap:12px;align-items:center;text-align:left;min-width:0}
+.wrow .wacts{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding-left:58px}
+.mini.watch{background:var(--acc);color:#fff}
+.mini.watch .muted{color:#fffc}
+.mini.watch.mine{background:var(--acc);color:#fff}

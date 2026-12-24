@@ -7,20 +7,24 @@ import { Cover, safe, ytTrailer } from '../ui'
 export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Film', i.runtime ? `${i.runtime} min` : null, i.genres?.[0]].filter(Boolean).join(' · ')
 
 export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item; mine: string[]; open: (i: Item) => void; note?: string; grip?: React.ReactNode; links?: boolean }) {
-  const opts = links ? streamable(i.watch?.opts, mine).slice(0, 2) : []
+  // un solo servizio (prima i miei abbonamenti), con ▶ = apre il film; accanto il trailer
+  const o = links ? streamable(i.watch?.opts, mine)[0] : undefined
+  const more = links ? streamable(i.watch?.opts, mine).length - 1 : 0
   return (
     <>
-      <button className="wmain" onClick={() => open(i)} aria-label={`${i.title}, details`}>
-        <Cover i={i} size="s" />
-        <span className="info">
-          <span className="meta">{metaOf(i)}</span>
-          <span className="t">{i.title}</span>
-          {note && <span className="muted small">{note}</span>}
+      <span className="wmain">
+        <button className="wopen" onClick={() => open(i)} aria-label={`${i.title}, details`}>
+          <Cover i={i} size="s" />
+          <span className="info">
+            <span className="meta">{metaOf(i)}</span>
+            <span className="t">{i.title}</span>
+            {note && <span className="muted small">{note}</span>}
+          </span>
+        </button>
+        <span className="wacts">
+          {o && <a className={`mini watch ${mine.includes(o.service) ? 'mine' : ''}`} href={safe(o.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${o.name}`}>▶ Watch on {o.name}{more > 0 ? <span className="muted"> +{more}</span> : null}</a>}
+          <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>Trailer</a>
         </span>
-      </button>
-      <span className="wacts">
-        {opts.map((o) => <a key={o.service + o.type} className={`mini ${mine.includes(o.service) ? 'mine' : ''}`} href={safe(o.link)} target="_blank" rel="noopener noreferrer">{o.name}{o.type === 'addon' ? ' +' : ''}</a>)}
-        <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>▶</a>
       </span>
       {grip}
     </>
