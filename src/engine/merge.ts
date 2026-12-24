@@ -222,7 +222,10 @@ export function backdateSnaps(snaps: Snapshot[], date: string, now: string): { p
     return { date: s.date, minutes }
   }
   const dayBefore = new Date(Date.parse(date + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10)
-  const base = list.filter((s) => s.date <= date).pop() ?? list[0] // istantanea da cui partire per i giorni nuovi
+  // istantanea da cui partire per i giorni nuovi: deve contenere i giochi Steam (quella del 22/12 non li ha)
+  const hasSteam = (s: Snapshot) => Object.keys(s.minutes).some((k) => k.startsWith('steam-'))
+  const base = list.filter((s) => s.date <= date && hasSteam(s)).pop() ?? list.find(hasSteam)
+  if (!base) return { put: [], delta }
   const put: Snapshot[] = []
   if (!list.some((s) => s.date === dayBefore)) put.push({ date: dayBefore, minutes: { ...base.minutes } })
   const exact = list.find((s) => s.date === date)

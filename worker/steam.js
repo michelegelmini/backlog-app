@@ -23,8 +23,8 @@ export async function steamGames(key, idOrVanity) {
     id: 'steam-' + g.appid,
     title: g.name,
     platform: 'steam',
-    // playtime_disconnected = minuti giocati offline (es. Steam Deck in aereo): Steam li tiene fuori da playtime_forever
-    minutes: (g.playtime_forever ?? 0) + (g.playtime_disconnected ?? 0),
+    // NON sommare playtime_disconnected: il 24/12 ha gonfiato i totali (Tails Noir 3 → 230 h) e non conteneva i minuti offline della Deck
+    minutes: g.playtime_forever ?? 0,
     lastPlayed: day(g.rtime_last_played),
     cover: `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.appid}/library_600x900.jpg`,
     ext: { steamAppId: g.appid },
