@@ -85,3 +85,6 @@
 - (25/12) Toccando un avviso (notifica o riquadro New for you) si apre la scheda del titolo dentro l'app, non il sito del servizio.
 - (25/12) Conta come guardabile solo ciò che è incluso nell'abbonamento (o gratis): i canali extra a pagamento (es. dentro Prime Video), il noleggio e l'acquisto no: copertina grigia e ▶ sbiadito.
 - (25/12) Gli avvisi "is now streaming" arrivano solo per titoli visibili con i suoi abbonamenti o gratis (niente servizi che non ha, niente canali extra).
+- (25/12) Library: titoli visti/finiti con copertina piena e spunta verde; da vedere/da giocare (backlog, wishlist, maybe, never, hidden, dropped) spenti. In corso: pieni senza spunta.
+- (25/12) Ogni ▶ che porta a una piattaforma (scheda, Up next, Discover) usa i colori del servizio.
+- (25/12) Discover (film, serie, giochi) è un minigioco a tutto schermo che si apre con Play: titolo grande in alto, copertina che dopo 3 s diventa il trailer muto in loop (video Steam o YouTube), info sul gradiente nero, ✕ / ? / ♥ in basso. Lo swipe vale solo dentro il gioco; fuori cambia scheda. 🔊 Trailer apre il trailer con l'audio.

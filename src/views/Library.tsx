@@ -16,6 +16,9 @@ const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['m
 const WATCHF: Partial<Record<Filter, string>> = { backlog: 'To watch', playing: 'Watching', done: 'Watched', hidden: 'Hidden' }
 const inFilter = (i: Item, f: Filter) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : f === 'tosort' ? !!i.ext?.toSort : f === 'hidden' ? i.status === 'hidden' && !i.ext?.toSort : i.status === f)
 
+// da vedere o da giocare: copertina un po' spenta; visti e finiti: piena con la spunta (Michele, 25/12)
+const TODO = new Set(['backlog', 'wishlist', 'maybe', 'never', 'hidden', 'dropped'])
+
 export function Library({ items, sec, open, triage, alerts = [], clearAlerts, follow = [], setFollow, openId }: { openId?: (id: string) => void; follow?: string[]; setFollow?: (f: string[]) => void; items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string; text?: string }[]; clearAlerts?: () => void }) {
   const [f, setF] = useState<Filter>('all')
   const [plat, setPlat] = useState<Family | 'any'>('any')
@@ -101,8 +104,9 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts, fo
         {grid.length ? (
           <div className="grid">
             {grid.slice(0, 600).map((i) => (
-              <button key={i.id} className={`tile ${fam(i)}`} onClick={() => open(i)} aria-label={`${i.title}, ${where(i)}`}>
+              <button key={i.id} className={`tile ${fam(i)}${i.status === 'done' ? ' seen' : TODO.has(i.status) ? ' todo' : ''}`} onClick={() => open(i)} aria-label={`${i.title}, ${where(i)}${i.status === 'done' ? (i.kind === 'game' ? ', finished' : ', seen') : ''}`}>
                 <Cover i={i} />
+                {i.status === 'done' && <span className="tseen" aria-hidden="true">✓</span>}
                 {/* copertina grande, pochi dati sopra: voto in alto, ore o stato in basso */}
                 {i.rating ? <span className="tbadge r">★ {i.rating}</span> : null}
                 {i.kind === 'series' && i.ep?.total ? <span className={`tbadge h ${i.ep.seen < i.ep.total && i.status === 'done' ? 'new' : ''}`}>{i.ep.seen >= i.ep.total ? '✓ all' : i.status === 'done' ? `+${i.ep.total - i.ep.seen} new` : `${i.ep.seen}/${i.ep.total}`}</span> : i.minutes || i.status === 'playing' ? <span className="tbadge h">{i.minutes ? hours(i.minutes) : playingWord(i)}</span> : null}

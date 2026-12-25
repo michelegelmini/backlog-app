@@ -1,8 +1,9 @@
 // Smistamento: un gioco importato alla volta, una decisione con un tocco.
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { horrorRisk, multiOnly, today, untriaged } from '../engine/merge'
 import type { Item, Status } from '../engine/types'
-import { About, Cover, hours, Sheet, SymBar, Trailer, where } from '../ui'
+import { hours, Sheet, SymBar, where } from '../ui'
+import { GameStart, SwipeGame, type GameCard } from './SwipeGame'
 
 type Order = 'never' | 'played'
 
@@ -25,25 +26,17 @@ export function Triage({ items, save, onClose, inline }: { items: Record<string,
     setDone((d) => [...d, cur.id])
   }
 
-  // swipe della scheda: a destra = Want to play, a sinistra = Not interested (come Tinder)
-  const [dx, setDx] = useState(0)
-  const drag = useRef<{ x: number; y: number; on: boolean } | null>(null)
-  const down = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest('button, a, video')) return; drag.current = { x: e.clientX, y: e.clientY, on: false } }
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    const x = e.clientX - d.x, y = e.clientY - d.y
-    if (!d.on) { if (Math.abs(x) < 8) return; if (Math.abs(y) > Math.abs(x)) { drag.current = null; return } d.on = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }
-    setDx(x)
-  }
-  const up = () => {
-    const d = drag.current
-    drag.current = null
-    if (!d?.on) return
-    if (dx > 100) decide('backlog')
-    else if (dx < -100) decide('hidden')
-    setDx(0)
-  }
+  const [playing, setPlaying] = useState(false)
+  const notes = cur && (() => {
+    const h = horrorRisk(cur)
+    return <>
+      {h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p>}
+      {multiOnly(cur) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
+      {cur.reviews && <p className="gmeta"><b>{cur.reviews.desc || `${cur.reviews.pct}% positive`}</b> · {cur.reviews.pct}% of {cur.reviews.n >= 1000 ? Math.round(cur.reviews.n / 1000) + 'k' : cur.reviews.n} reviews</p>}
+    </>
+  })()
+  const card: GameCard | undefined = cur && { key: cur.id, item: cur, tq: cur, notes,
+    meta: `${where(cur)} · ${cur.minutes ? hours(cur.minutes) + ' played' : 'never opened'}${cur.lastPlayed ? ` · last ${cur.lastPlayed.slice(0, 7)}` : ''}` }
 
   return (
     <Wrapper inline={inline} onClose={onClose}>
@@ -51,36 +44,14 @@ export function Triage({ items, save, onClose, inline }: { items: Record<string,
         <button aria-pressed={order === 'never'} onClick={() => { setOrder('never'); setDone([]) }}>Never opened first</button>
         <button aria-pressed={order === 'played'} onClick={() => { setOrder('played'); setDone([]) }}>Most played first</button>
       </div>
-      {cur ? (
-        <div className="triage">
-          <p className="muted small">{left.length} left · swipe right to play, left to skip</p>
-          <div key={cur.id} className="tcard" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-            style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 25}deg)` : undefined, transition: dx ? 'none' : 'transform .2s' }}>
-            {dx > 30 && <span className="stamp yes">WANT TO PLAY</span>}
-            {dx < -30 && <span className="stamp no">NOT INTERESTED</span>}
-            <div className="thead">
-              <Cover i={cur} size="l" />
-              <div>
-                <h3>{cur.title}</h3>
-                <p className="muted small">{where(cur)} · {cur.minutes ? hours(cur.minutes) + ' played' : 'never opened'}{cur.lastPlayed ? ` · last ${cur.lastPlayed.slice(0, 7)}` : ''}</p>
-                {cur.reviews && <p className="score-line"><b>{cur.reviews.desc || `${cur.reviews.pct}% positive`}</b> <span className="muted small">{cur.reviews.src} · {cur.reviews.pct}% of {cur.reviews.n >= 1000 ? Math.round(cur.reviews.n / 1000) + 'k' : cur.reviews.n} reviews</span></p>}
-              </div>
-            </div>
-            {(() => { const h = horrorRisk(cur); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
-            {multiOnly(cur) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
-            {cur.genres?.length ? <div className="gchips">{cur.genres.map((g) => <span key={g} className="gchip">{g}</span>)}</div> : null}
-            <Trailer i={cur} />
-            {cur.about ? <About text={cur.about} /> : <p className="muted small">No description yet: it arrives tonight, or press Fill in genres and descriptions in Settings.</p>}
-          </div>
-          <SymBar label="Other choices" value={[] as string[]} onChange={(v) => v === 'upnext' ? decide('backlog', { queue: queueMax + 1 }) : v === 'later' ? setDone((d) => [...d, cur.id]) : decide(v as Item['status'])}
-            options={[{ v: 'upnext', l: 'Up next' }, { v: 'playing', l: 'Playing' }, { v: 'done', l: 'Finished' }, { v: 'endless', l: 'Endless' }, { v: 'dropped', l: 'Dropped' }, { v: 'later', l: 'Later' }]} />
-          <div className="big3">
-            <button className="b3 no" onClick={() => decide('hidden')} aria-label="Not interested"><span>✕</span>Not interested</button>
-            <button className="b3 maybe" onClick={() => decide('maybe')} aria-label="Not sure"><span>?</span>Not sure</button>
-            <button className="b3 yes" onClick={() => decide('backlog')} aria-label="Want to play"><span>♥</span>Want to play</button>
-          </div>
-        </div>
-      ) : <p className="pad">All sorted. Nice.</p>}
+      {cur ? <GameStart item={cur} count={left.length} label="games to sort" onStart={() => setPlaying(true)} /> : <p className="pad">All sorted. Nice.</p>}
+      <p className="muted small center">Swipe right to keep it, left if it’s not for you.</p>
+      {playing && <SwipeGame card={card} count={left.length} onClose={() => setPlaying(false)} done="All sorted. Nice."
+        left={{ label: 'Not interested', icon: '✕', fn: () => decide('hidden') }}
+        right={{ label: 'Want to play', icon: '♥', fn: () => decide('backlog') }}
+        mid={{ label: 'Not sure', icon: '?', fn: () => decide('maybe') }}
+        others={cur && <SymBar label="Other choices" value={[] as string[]} onChange={(v) => v === 'upnext' ? decide('backlog', { queue: queueMax + 1 }) : v === 'later' ? setDone((d) => [...d, cur.id]) : decide(v as Item['status'])}
+          options={[{ v: 'upnext', l: 'Up next' }, { v: 'playing', l: 'Playing' }, { v: 'done', l: 'Finished' }, { v: 'endless', l: 'Endless' }, { v: 'dropped', l: 'Dropped' }, { v: 'later', l: 'Later' }]} />} />}
     </Wrapper>
   )
 }

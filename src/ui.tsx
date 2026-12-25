@@ -124,6 +124,19 @@ export const openTrailer = (q: TQ) => showTrailer(q)
 const tkey = (q: TQ) => [q.kind, q.title, q.year ?? ''].join('|')
 const searchLink = (q: TQ) => ytTrailer({ id: 'x', status: 'backlog', addedAt: '', t: 0, ...q })
 
+/** id del video YouTube del trailer (null se non c'è), con cache */
+export async function findTrailer(q: TQ): Promise<string | null> {
+  const k = tkey(q)
+  if (isDemo()) return null
+  if (ytCache.has(k)) return ytCache.get(k) ?? null
+  const p = new URLSearchParams({ t: q.title, k: q.kind, ...(q.year ? { y: String(q.year) } : {}), ...(q.tmdbId ? { tmdb: String(q.tmdbId) } : {}) })
+  const v = await call<{ v: string | null }>('/api/trailer?' + p).then((r) => r.v).catch(() => null)
+  ytCache.set(k, v)
+  return v
+}
+export const playerUrl = (v: string, bg = false) => `${server()}/api/player?v=${v}${bg ? '&bg=1' : ''}`
+export type { TQ }
+
 export function TrailerBtn({ q, className = 'mini', label = 'Trailer' }: { q: TQ; className?: string; label?: string }) {
   return <button type="button" className={className} onClick={(e) => { e.stopPropagation(); openTrailer(q) }}>{label}</button>
 }
@@ -139,8 +152,7 @@ export function TrailerHost() {
     if (ytCache.has(k)) { setV(ytCache.get(k)); return }
     setV(undefined)
     let off = false
-    const p = new URLSearchParams({ t: q.title, k: q.kind, ...(q.year ? { y: String(q.year) } : {}), ...(q.tmdbId ? { tmdb: String(q.tmdbId) } : {}) })
-    call<{ v: string | null }>('/api/trailer?' + p).then((r) => { ytCache.set(k, r.v); if (!off) setV(r.v) }).catch(() => { if (!off) setV(null) })
+    findTrailer(q).then((v) => { if (!off) setV(v) })
     return () => { off = true }
   }, [q])
   useEffect(() => {

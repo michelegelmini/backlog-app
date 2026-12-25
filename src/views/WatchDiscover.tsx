@@ -1,35 +1,17 @@
 // Discover per film e serie: "Prioritize" ordina la wishlist (destra = presto, sinistra = più avanti),
 // "For you" propone titoli simili a quelli amati (destra = in wishlist, sinistra = non mi interessa). Swipe come lo smistamento dei giochi.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { today } from '../engine/merge'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
-import { About, Cover, safe, Seg, SymBar, TrailerBtn } from '../ui'
+import { safe, Seg } from '../ui'
+import { GameStart, SwipeGame, type GameCard } from './SwipeGame'
 import { metaOf, PlayBtn, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
 type Mode = 'prioritize' | 'foryou' | 'sort'
 interface Sugg { tmdbId: number; kind: 'film' | 'series'; title: string; year?: number; about?: string; cover?: string; because: string[] }
-
-function useSwipe(onRight: () => void, onLeft: () => void) {
-  const [dx, setDx] = useState(0)
-  const d = useRef<{ x: number; y: number; on: boolean } | null>(null)
-  return {
-    dx,
-    bind: {
-      onPointerDown: (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest('button, a')) return; d.current = { x: e.clientX, y: e.clientY, on: false } },
-      onPointerMove: (e: React.PointerEvent) => {
-        const c = d.current; if (!c) return
-        const x = e.clientX - c.x, y = e.clientY - c.y
-        if (!c.on) { if (Math.abs(x) < 8) return; if (Math.abs(y) > Math.abs(x)) { d.current = null; return } c.on = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }
-        setDx(x)
-      },
-      onPointerUp: () => { const c = d.current; d.current = null; if (c?.on) { if (dx > 100) onRight(); else if (dx < -100) onLeft() } setDx(0) },
-      onPointerCancel: () => { d.current = null; setDx(0) },
-    },
-  }
-}
 
 export function WatchDiscover({ items, save, mine }: { items: Record<string, Item>; save: (...i: Item[]) => void; mine: string[] }) {
   const pending = useMemo(() => Object.values(items).filter((i) => i.kind !== 'game' && i.ext?.toSort).sort((a, b) => a.title.localeCompare(b.title)), [items])
@@ -68,94 +50,28 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
     // in wishlist: collegamento allo streaming poco dopo
     if (status === 'backlog' && !isDemo()) setTimeout(() => { call('/api/watch/auto', {}).catch(() => {}) }, 2000)
   }
-  const sw = useSwipe(mode === 'prioritize' ? soon : mode === 'sort' ? () => decide('backlog') : () => addS('backlog'), mode === 'prioritize' ? later : mode === 'sort' ? () => decide('hidden') : () => addS('hidden'))
-  const style = { transform: sw.dx ? `translateX(${sw.dx}px) rotate(${sw.dx / 25}deg)` : undefined, transition: sw.dx ? 'none' : 'transform .2s' }
+  const [playing, setPlaying] = useState(false)
+  const card: GameCard | undefined = cur ? { key: cur.id, item: cur, tq: { ...cur, tmdbId: cur.ext?.tmdbId }, meta: metaOf(cur), notes: <Warn i={cur} />, play: <PlayBtn i={cur} mine={mine} big /> }
+    : sg ? { key: 't' + sg.tmdbId, item: { id: 'x', kind: sg.kind, title: sg.title, year: sg.year, about: sg.about, cover: sg.cover, status: 'backlog', addedAt: '', t: 0 }, tq: { kind: sg.kind, title: sg.title, year: sg.year, tmdbId: sg.tmdbId },
+      meta: [sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · '), notes: sg.because.length > 0 ? <p className="because">Because you liked {sg.because.join(' and ')}</p> : null } : undefined
+  const seen = { label: 'Seen it', icon: '✓', fn: () => (mode === 'foryou' ? addS('done') : decide('done')) }
+  const no = { label: 'Not for me', icon: '✕', stamp: 'NOT FOR ME', fn: () => (mode === 'foryou' ? addS('hidden') : decide('hidden')) }
+  const yes = { label: 'Wishlist', icon: '♥', fn: () => (mode === 'foryou' ? addS('backlog') : decide('backlog')) }
+  const count = mode === 'sort' ? pending.length : mode === 'prioritize' ? leftW.length : leftS.length
+  const what = mode === 'sort' ? 'to sort' : mode === 'prioritize' ? 'in your wishlist to put in order' : 'suggestions for you'
+  const next = cur ?? (sg ? card?.item : undefined)
 
   return (
     <div className="discover">
       <Seg label="Mode" value={mode} onChange={(m) => { setMode(m); setDone([]) }} options={[...(pending.length ? [['sort', `To sort ${pending.length}`] as [Mode, string]] : []), ['prioritize', `Prioritize ${wish.length || ''}`], ['foryou', 'For you']]} />
-      {mode === 'sort' && (cur ? (
-        <div className="triage">
-          <p className="muted small">{pending.length} left · swipe right for your wishlist, left if it's not for you</p>
-          <div key={cur.id} className="tcard" {...sw.bind} style={style}>
-            {sw.dx > 30 && <span className="stamp yes">WISHLIST</span>}
-            {sw.dx < -30 && <span className="stamp no">NOT FOR ME</span>}
-            <div className="thead">
-              <Cover i={cur} size="l" />
-              <div>
-                <span className="meta muted small">{metaOf(cur)}</span>
-                <h3>{cur.title}</h3>
-                <Warn i={cur} />
-                <Play i={cur} mine={mine} />
-              </div>
-            </div>
-            {cur.about && <About text={cur.about} />}
-          </div>
-          <SymBar label="Other choices" value={[] as string[]} onChange={() => decide('done')} options={[{ v: 'seen', l: 'Already seen' }]} />
-          <div className="big3 two">
-            <button className="b3 no" onClick={() => decide('hidden')}><span>✕</span>Not for me</button>
-            <button className="b3 yes" onClick={() => decide('backlog')}><span>♥</span>Wishlist</button>
-          </div>
-        </div>
-      ) : <p className="pad">All sorted.</p>)}
-      {mode === 'prioritize' && (cur ? (
-        <div className="triage">
-          <p className="muted small">{leftW.length} left · swipe right to watch soon, left for later</p>
-          <div key={cur.id} className="tcard" {...sw.bind} style={style}>
-            {sw.dx > 30 && <span className="stamp yes">SOON</span>}
-            {sw.dx < -30 && <span className="stamp no">LATER</span>}
-            <div className="thead">
-              <Cover i={cur} size="l" />
-              <div>
-                <span className="meta muted small">{metaOf(cur)}</span>
-                <h3>{cur.title}</h3>
-                <Warn i={cur} />
-                <Play i={cur} mine={mine} />
-              </div>
-            </div>
-            {cur.about && <About text={cur.about} />}
-          </div>
-          <div className="big3 two">
-            <button className="b3 no" onClick={later}><span>↓</span>Later</button>
-            <button className="b3 yes" onClick={soon}><span>↑</span>Soon</button>
-          </div>
-        </div>
-      ) : <p className="pad">Your wishlist is in order. Soon ones are at the top of Up next.</p>)}
-      {mode === 'foryou' && (err ? <p className="err">{err}</p> : !sugg ? <p className="pad muted">{isDemo() ? 'Suggestions need the TMDB token in Settings.' : 'Looking for titles you may like…'}</p> : sg ? (
-        <div className="triage">
-          <p className="muted small">{leftS.length} suggestions · swipe right to add, left to skip</p>
-          <div key={sg.tmdbId} className="tcard" {...sw.bind} style={style}>
-            {sw.dx > 30 && <span className="stamp yes">WISHLIST</span>}
-            {sw.dx < -30 && <span className="stamp no">NOT FOR ME</span>}
-            <div className="thead">
-              <Cover i={{ id: 'x', kind: sg.kind, title: sg.title, cover: sg.cover, status: 'backlog', addedAt: '', t: 0 }} size="l" />
-              <div>
-                <span className="meta muted small">{[sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
-                <h3>{sg.title}</h3>
-                {sg.because.length > 0 && <p className="because">Because you liked {sg.because.join(' and ')}</p>}
-                <div className="facts center"><TrailerBtn q={{ kind: sg.kind, title: sg.title, year: sg.year, tmdbId: sg.tmdbId }} /></div>
-              </div>
-            </div>
-            {sg.about && <About text={sg.about} />}
-          </div>
-          <SymBar label="Other choices" value={[] as string[]} onChange={() => addS('done')} options={[{ v: 'seen', l: 'Already seen' }]} />
-          <div className="big3 two">
-            <button className="b3 no" onClick={() => addS('hidden')}><span>✕</span>Not for me</button>
-            <button className="b3 yes" onClick={() => addS('backlog')}><span>♥</span>Wishlist</button>
-          </div>
-        </div>
-      ) : <p className="pad">No more suggestions for now. Rate the films you watch to get better ones.</p>)}
+      {mode === 'foryou' && (err ? <p className="err">{err}</p> : !sugg ? <p className="pad muted">{isDemo() ? 'Suggestions need the TMDB token in Settings.' : 'Looking for titles you may like…'}</p> : null)}
+      {next ? <GameStart item={next} count={count} label={what} onStart={() => setPlaying(true)} />
+        : (mode !== 'foryou' || sugg) && <p className="pad">{mode === 'sort' ? 'All sorted.' : mode === 'prioritize' ? 'Your wishlist is in order. Soon ones are at the top of Up next.' : 'No more suggestions for now. Rate the films you watch to get better ones.'}</p>}
+      <p className="muted small center">{mode === 'prioritize' ? 'Swipe right to watch it soon, left for later.' : 'Swipe right for your wishlist, left if it’s not for you.'}</p>
+      {playing && (mode === 'prioritize'
+        ? <SwipeGame card={card} count={count} left={{ label: 'Later', icon: '↓', fn: later }} right={{ label: 'Soon', icon: '↑', fn: soon }} onClose={() => setPlaying(false)} done="Your wishlist is in order." />
+        : <SwipeGame card={card} count={count} left={no} right={yes} mid={seen} onClose={() => setPlaying(false)} done={mode === 'sort' ? 'All sorted. Nice.' : 'No more suggestions for now.'} />)}
       <p className="muted small center">Suggestions: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    </div>
-  )
-}
-
-function Play({ i, mine }: { i: Item; mine: string[] }) {
-  const o = streamable(i.watch?.opts, mine)[0]
-  return (
-    <div className="facts center">
-      <PlayBtn i={i} mine={mine} />
-      <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} />
     </div>
   )
 }
