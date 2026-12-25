@@ -318,3 +318,12 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .tcard .trailer .btns{justify-content:center}
 .tcard .about{margin:2px 0 0}
 .tcard .trailer a{text-decoration:none}
+/* trailer YouTube dentro l'app */
+.tplayer{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.tbox{width:100%;max-width:900px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.tbar{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;color:#fff}
+.tbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvid{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tvid iframe{width:100%;height:100%;border:0}
+.tvid p{color:#bbb}
+.tplayer .mini.ghost{background:#fff2;color:#fff}

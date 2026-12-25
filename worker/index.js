@@ -4,6 +4,7 @@ import { psnGames, refresh, tokensFromNpsso } from './psn.js'
 import { steamGames } from './steam.js'
 import { watchSearch } from './streaming.js'
 import { checkP8 } from './apns.js'
+import { player, trailer } from './trailer.js'
 
 export { BacklogState } from './state.js'
 
@@ -134,6 +135,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
+    if (pathname === '/api/trailer' && request.method === 'GET') return Response.json(await trailer(s, new URL(request.url)))
     if (pathname === '/api/secret/streaming' && request.method === 'POST') {
       if (body.key && !/^[A-Za-z0-9_-]{16,128}$/.test(body.key)) return err(400, 'That does not look like a Streaming Availability API key')
       await s.setSecret('motnKey', body.key || null)
@@ -195,6 +197,8 @@ async function route(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
+    // lettore dei trailer: pagina pubblica senza dati, caricata in un riquadro dall'app
+    if (pathname === '/api/player') return player(new URL(request.url))
     if (pathname.startsWith('/api/')) return api(request, env, ctx)
     return env.ASSETS.fetch(request)
   },

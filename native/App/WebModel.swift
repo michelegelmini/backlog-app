@@ -90,6 +90,8 @@ extension WebModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         if url.scheme == WebFiles.scheme { return .allow }
+        // riquadri dentro la pagina (lettore dei trailer YouTube): restano dentro l'app
+        if let frame = action.targetFrame, !frame.isMainFrame, url.scheme == "https" || url.absoluteString == "about:blank" || url.absoluteString == "about:srcdoc" { return .allow }
         if url.scheme == "https", action.navigationType == .linkActivated {
             #if os(macOS)
             NSWorkspace.shared.open(url)

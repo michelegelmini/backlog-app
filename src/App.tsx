@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, isDemo, setSyncKey, useBacklog } from './store'
-import { Icon } from './ui'
+import { Icon, TrailerHost } from './ui'
 import { isNative, nativePushEnable } from './native'
 import { AddSheet } from './views/AddSheet'
 import { ItemSheet } from './views/ItemSheet'
@@ -80,6 +80,7 @@ export default function App() {
 
   return (
     <>
+      <TrailerHost />
       <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <header className="top">
           <h1>{settings ? 'Settings' : TITLE[tab]}</h1>

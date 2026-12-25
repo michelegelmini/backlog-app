@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { family, platformName } from './engine/stats'
 import type { Item, Status } from './engine/types'
+import { call, isDemo, server } from './store'
 
 export const safe = (u?: string) => (u && /^https:\/\//.test(u) ? u : '')
 export const hours = (m?: number) => (!m ? '' : m < 60 ? `${m} min` : m < 600 ? `${Math.round(m / 6) / 10} h`.replace('.0 h', ' h') : `${Math.round(m / 60)} h`)
@@ -76,6 +77,55 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
 // trailer: il video di Steam se c'è, altrimenti la ricerca su YouTube (giochi e film)
 export const ytTrailer = (i: Item) => `https://www.youtube.com/results?search_query=${encodeURIComponent([i.title, i.year, i.kind === 'game' ? 'game' : '', 'trailer'].filter(Boolean).join(' '))}`
+// trailer YouTube dentro l'app: il Worker trova il video (TMDB o ricerca YouTube) e lo mostra con la sua pagina /api/player
+type TQ = Pick<Item, 'title' | 'year' | 'kind'> & { tmdbId?: number }
+const ytCache = new Map<string, string | null>()
+let showTrailer: (q: TQ | null) => void = () => {}
+export const openTrailer = (q: TQ) => showTrailer(q)
+const tkey = (q: TQ) => [q.kind, q.title, q.year ?? ''].join('|')
+const searchLink = (q: TQ) => ytTrailer({ id: 'x', status: 'backlog', addedAt: '', t: 0, ...q })
+
+export function TrailerBtn({ q, className = 'mini', label = 'Trailer' }: { q: TQ; className?: string; label?: string }) {
+  return <button type="button" className={className} onClick={(e) => { e.stopPropagation(); openTrailer(q) }}>{label}</button>
+}
+
+export function TrailerHost() {
+  const [q, setQ] = useState<TQ | null>(null)
+  const [v, setV] = useState<string | null | undefined>(undefined)
+  useEffect(() => { showTrailer = setQ; return () => { showTrailer = () => {} } }, [])
+  useEffect(() => {
+    if (!q) return
+    const k = tkey(q)
+    if (isDemo()) { setV(null); return }
+    if (ytCache.has(k)) { setV(ytCache.get(k)); return }
+    setV(undefined)
+    let off = false
+    const p = new URLSearchParams({ t: q.title, k: q.kind, ...(q.year ? { y: String(q.year) } : {}), ...(q.tmdbId ? { tmdb: String(q.tmdbId) } : {}) })
+    call<{ v: string | null }>('/api/trailer?' + p).then((r) => { ytCache.set(k, r.v); if (!off) setV(r.v) }).catch(() => { if (!off) setV(null) })
+    return () => { off = true }
+  }, [q])
+  useEffect(() => {
+    if (!q) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setQ(null) }
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  }, [q])
+  if (!q) return null
+  return (
+    <div className="tplayer" role="dialog" aria-label={`Trailer of ${q.title}`} onClick={() => setQ(null)}>
+      <div className="tbox" onClick={(e) => e.stopPropagation()}>
+        <div className="tbar"><b>{q.title}</b><button className="mini" onClick={() => setQ(null)} aria-label="Close trailer">Close</button></div>
+        <div className="tvid">
+          {v ? <iframe src={`${server()}/api/player?v=${v}`} title={`Trailer of ${q.title}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+            : v === undefined ? <p className="muted">Looking for the trailer…</p>
+            : <p className="muted">Trailer not found here.</p>}
+        </div>
+        <a className="mini ghost" href={v ? `https://www.youtube.com/watch?v=${v}` : searchLink(q)} target="_blank" rel="noopener noreferrer">{v ? 'Open in YouTube' : 'Search on YouTube'}</a>
+      </div>
+    </div>
+  )
+}
+
 // descrizione corta (4 righe), si apre toccandola
 export function About({ text }: { text: string }) {
   const [open, setOpen] = useState(false)
@@ -92,7 +142,8 @@ export function Trailer({ i }: { i: Item }) {
       {v && play ? <video ref={(el) => { if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50) }} src={v} controls autoPlay playsInline /> : null}
       <div className="btns">
         {v && !play && <button className="pill soft" onClick={() => setPlay(true)}>▶ Trailer</button>}
-        <a className={v ? 'pill ghost' : 'pill soft'} href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">{v ? 'More on YouTube' : '▶ Trailer on YouTube'}</a>
+        {v ? <a className="pill ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">More on YouTube</a>
+          : <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} className="pill soft" label="▶ Trailer" />}
       </div>
     </div>
   )

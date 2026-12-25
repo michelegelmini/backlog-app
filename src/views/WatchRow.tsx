@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, safe, ytTrailer } from '../ui'
+import { Cover, safe, TrailerBtn } from '../ui'
 
 export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Film', i.runtime ? `${i.runtime} min` : null, i.genres?.[0]].filter(Boolean).join(' · ')
 
@@ -37,7 +37,7 @@ export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item;
           </button>
           <span className="wacts">
             <PlayBtn i={i} mine={mine} />
-            <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>Trailer</a>
+            <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} className="mini ghost" />
           </span>
         </span>
       </span>

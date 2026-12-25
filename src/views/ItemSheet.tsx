@@ -6,7 +6,7 @@ import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
 import { togAdd, togHas, togRemove, useTogether } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, ytTrailer } from '../ui'
+import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, TrailerBtn } from '../ui'
 import { metaOf, PlayBtn, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
@@ -60,7 +60,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
           </div>
           <div className="facts">
             <PlayBtn i={i} mine={mine} big />
-            <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
+            <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} />
             {['backlog', 'wishlist'].includes(i.status)
               ? <button className="mini mine" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}>✓ In wishlist</button>
               : <button className="mini" onClick={() => setStatus('backlog')}>+ Wishlist</button>}

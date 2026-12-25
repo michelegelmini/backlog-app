@@ -5,7 +5,7 @@ import { today } from '../engine/merge'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
-import { About, Cover, safe, Seg, ytTrailer } from '../ui'
+import { About, Cover, safe, Seg, TrailerBtn } from '../ui'
 import { metaOf, PlayBtn, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
@@ -133,7 +133,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
                 <span className="meta muted small">{[sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
                 <h3>{sg.title}</h3>
                 {sg.because.length > 0 && <p className="because">Because you liked {sg.because.join(' and ')}</p>}
-                <div className="facts center"><a className="mini" href={ytTrailer({ id: 'x', kind: sg.kind, title: sg.title, year: sg.year, status: 'backlog', addedAt: '', t: 0 })} target="_blank" rel="noopener noreferrer">Trailer</a></div>
+                <div className="facts center"><TrailerBtn q={{ kind: sg.kind, title: sg.title, year: sg.year, tmdbId: sg.tmdbId }} /></div>
               </div>
             </div>
             {sg.about && <About text={sg.about} />}
@@ -155,7 +155,7 @@ function Play({ i, mine }: { i: Item; mine: string[] }) {
   return (
     <div className="facts center">
       <PlayBtn i={i} mine={mine} />
-      <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
+      <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} />
     </div>
   )
 }
