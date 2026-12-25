@@ -1,5 +1,5 @@
 // Impostazioni: chiave di sincronizzazione, Steam, PlayStation, backup.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { State } from '../store'
 import { isNative, nativePushEnable, nativeSaveFile } from '../native'
 import { call, linkDevice, server, syncKey, unlinkDevice } from '../store'
@@ -23,13 +23,15 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [people, setPeople] = useState<{ name: string; at: string }[] | null>(null)
   const [who, setWho] = useState('')
   const [rm, setRm] = useState('')
+  const linked = !!syncKey()
+  const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null)
+  useEffect(() => { if (linked && s.has.streaming && !demo) call<{ used: number; limit: number }>('/api/watch/usage').then(setUsage).catch(() => {}) }, [linked, s.has.streaming, demo])
   const [invite, setInvite] = useState<{ name: string; link: string } | null>(null)
   const games = sections.includes('games')
   const owner = s.me?.owner !== false
   const loadPeople = () => call<{ name: string; at: string }[]>('/api/users').then(setPeople).catch(() => setPeople([]))
   const [msg, setMsg] = useState<Record<string, string>>({})
   const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
-  const linked = !!syncKey()
   const run = async (k: string, f: () => Promise<string | void>) => {
     note(k, 'Working…')
     try { note(k, (await f()) || 'Saved') } catch (e) { note(k, (e as Error).message) }
@@ -156,6 +158,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
       <section className="card">
         <h2>Streaming</h2>
         <p className="muted small">Where to watch films and series, with direct links, from Streaming Availability (free key from developers.movieofthenight.com). Every night titles you want to watch are checked again: when one arrives on your services you get an alert. {s.has.streaming ? 'Key saved.' : ''}</p>
+        {usage && <p className="small">{usage.used} of {usage.limit} requests used this month (free plan). Automatic checks stop at 700 and at 20 a day, the rest is kept for your searches.</p>}
         <label className="field"><span className="lab">API key {s.has.streaming ? '(saved)' : ''}</span>
           <input type="password" autoComplete="off" value={motn} placeholder={s.has.streaming ? '••••••••' : 'Paste the key'} onChange={(e) => setMotn(e.target.value.trim())} />
         </label>

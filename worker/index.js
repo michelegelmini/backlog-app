@@ -144,10 +144,14 @@ async function route(request, env, ctx) {
       await s.setSecret('tmdb', body.key || null)
       return Response.json({ ok: true })
     }
+    if (pathname === '/api/watch/usage' && request.method === 'GET') return Response.json(await s.motnUse())
+    if (pathname === '/api/watch/usage' && request.method === 'POST') { if (!owner) return err(403, 'Only the owner'); await s.motnSet(Number(body.used) || 0); return Response.json(await s.motnUse()) }
     if (pathname === '/api/discover/watch' && request.method === 'GET') return Response.json(await s.suggest())
     if (pathname === '/api/watch/search' && request.method === 'GET') {
       const key = await s.secret('motnKey')
       if (!key) return err(400, 'Streaming: paste the API key in Settings')
+      if ((await s.motnUse()).used >= 980) return err(429, 'Streaming: monthly limit almost reached, try next month')
+      await s.motnUse(1)
       const u = new URL(request.url)
       return Response.json(await watchSearch(key, u.searchParams.get('kind'), (u.searchParams.get('q') ?? '').slice(0, 100)))
     }
@@ -208,12 +212,13 @@ async function nightly(s, guest) {
       try { await run(s) } catch (e) { console.log('import:', e.message) }
     }
     try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
-    try { await s.watchAuto(10) } catch (e) { console.log('watch auto:', e.message) }
+    // prima il controllo della wishlist (avvisi), poi il resto: Streaming Availability ha 1.000 richieste al mese
+    try { await s.watchCheck(8) } catch (e) { console.log('watch:', e.message) }
+    try { await s.watchAuto(5) } catch (e) { console.log('watch auto:', e.message) }
     try { await s.covers(10) } catch (e) { console.log('covers:', e.message) }
-    try { await s.watchInfo(15) } catch (e) { console.log('watch info:', e.message) }
+    try { await s.watchInfo(3) } catch (e) { console.log('watch info:', e.message) }
     try { await s.runtimes(25) } catch (e) { console.log('runtimes:', e.message) }
     try { await s.prices(120) } catch (e) { console.log('prices:', e.message) }
-    try { await s.watchCheck(25) } catch (e) { console.log('watch:', e.message) }
     await s.snapshot()
   }
 }

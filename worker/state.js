@@ -14,6 +14,9 @@ import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../sr
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
 
 const SHARED = ['motnKey', 'tmdb', 'apns']
+// Streaming Availability, piano gratuito: 1.000 richieste al MESE, poi blocco fino al mese dopo.
+// Il lavoro automatico si ferma a AUTO_CAP (e al massimo AUTO_DAY al giorno): il resto resta per le ricerche a mano.
+export const MOTN_MONTH = 1000, AUTO_CAP = 700, AUTO_DAY = 20, HARD_CAP = 980
 
 export class BacklogState extends DurableObject {
   async items() {
@@ -60,6 +63,18 @@ export class BacklogState extends DurableObject {
   }
   // segna l'oggetto come di una persona invitata (usa le chiavi dei servizi del proprietario)
   async markGuest() { if (!(await this.ctx.storage.get('guest'))) await this.ctx.storage.put('guest', true) }
+  // richieste a Streaming Availability usate nel mese (contate nell'oggetto del proprietario: la chiave è la sua)
+  async motnUse(n = 0, day = false) {
+    if (await this.ctx.storage.get('guest')) return this.env.STATE.get(this.env.STATE.idFromName('michele')).motnUse(n, day)
+    const m = 'motn:' + today().slice(0, 7), d = 'motnd:' + today()
+    const [used, usedDay] = [(await this.ctx.storage.get(m)) ?? 0, (await this.ctx.storage.get(d)) ?? 0]
+    if (n) await this.ctx.storage.put({ [m]: used + n, [d]: usedDay + (day ? n : 0) })
+    return { used: used + n, day: usedDay + (day ? n : 0), limit: MOTN_MONTH }
+  }
+  async motnSet(used) { await this.ctx.storage.put('motn:' + today().slice(0, 7), Math.max(0, Math.round(used))) }
+  /** Quante richieste può fare ora il lavoro automatico */
+  async motnAllow(max) { const u = await this.motnUse(); return Math.max(0, Math.min(max, AUTO_CAP - u.used, AUTO_DAY - u.day)) }
+
   async secret(name) {
     const own = await this.ctx.storage.get('sec:' + name)
     // persone invitate: le chiavi dei servizi (streaming, suggerimenti, notifiche) sono quelle del proprietario
@@ -97,6 +112,7 @@ export class BacklogState extends DurableObject {
     if (!key) throw new Error('Streaming: paste the API key in Settings')
     const item = await this.ctx.storage.get('i:' + id)
     if (!item) throw new Error('Title not found')
+    if (motnId) { if ((await this.motnUse()).used >= HARD_CAP) throw new Error('Streaming: monthly limit almost reached, try next month'); await this.motnUse(1) }
     const hit = motnId ? await watchShow(key, motnId) : null
     const opts = hit?.opts
     // la locandina del catalogo sostituisce quella mancante
@@ -108,7 +124,10 @@ export class BacklogState extends DurableObject {
 
   // copertine mancanti, pochi titoli per volta
   async covers(max, force) {
-    const { patch, left } = await fillCovers(await this.items(), await this.secret('motnKey'), max, force)
+    // le locandine di film e serie usano Streaming Availability: solo se c'è budget
+    const okMotn = (await this.motnAllow(max)) > 0
+    const { patch, left } = await fillCovers(await this.items(), okMotn ? await this.secret('motnKey') : null, max, force)
+    if (okMotn) await this.motnUse(Object.values(patch).filter((v) => v.kind !== 'game').length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
@@ -153,7 +172,10 @@ export class BacklogState extends DurableObject {
   async watchInfo(max) {
     const key = await this.secret('motnKey')
     if (!key) return { done: 0 }
+    max = await this.motnAllow(max)
+    if (!max) return { done: 0, tried: 0, budget: true }
     const patch = await watchInfo(key, await this.items(), max)
+    await this.motnUse(Object.keys(patch).length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
@@ -164,7 +186,10 @@ export class BacklogState extends DurableObject {
   async watchAuto(max) {
     const key = await this.secret('motnKey')
     if (!key) return { linked: 0 }
+    max = await this.motnAllow(max)
+    if (!max) return { linked: 0, tried: 0, budget: true }
     const patch = await watchAutoLink(key, await this.items(), max)
+    await this.motnUse(Object.keys(patch).length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
@@ -176,7 +201,10 @@ export class BacklogState extends DurableObject {
     const key = await this.secret('motnKey')
     if (!key) return { checked: 0, alerts: [] }
     const st = (await this.ctx.storage.get('st')) ?? {}
+    max = await this.motnAllow(max)
+    if (!max) return { checked: 0, alerts: [], budget: true }
     const { patch, alerts } = await watchCheck(key, await this.items(), st.services ?? [], max)
+    await this.motnUse(Object.keys(patch).length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
