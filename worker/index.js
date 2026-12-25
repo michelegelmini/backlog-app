@@ -248,7 +248,8 @@ async function nightly(s, guest) {
     }
     try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
     // prima il controllo della wishlist (avvisi), poi il resto: Streaming Availability ha 1.000 richieste al mese
-    try { await s.tmdbWatch(150) } catch (e) { console.log('tmdb watch:', e.message) }
+    // a gruppi da 24 (ogni chiamata al Durable Object ha il suo limite di richieste esterne)
+    for (let k = 0; k < 6; k++) { try { if (!(await s.tmdbWatch(24)).checked) break } catch (e) { console.log('tmdb watch:', e.message); break } }
     try { await s.watchCheck(8) } catch (e) { console.log('watch:', e.message) }
     try { await s.watchAuto(5) } catch (e) { console.log('watch auto:', e.message) }
     try { await s.sagaWatch() } catch (e) { console.log('saga watch:', e.message) }

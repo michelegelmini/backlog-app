@@ -277,18 +277,19 @@ export class BacklogState extends DurableObject {
     const st = (await this.ctx.storage.get('st')) ?? {}, mine = st.services ?? [], now = today()
     const two = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)
     const todo = Object.values(await this.items())
-      .filter((i) => i.kind !== 'game' && !i.deleted && (i.ext?.toSort || i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status !== 'hidden')) && (!i.ext?.tmdbWatchAt || i.ext.tmdbWatchAt < two) && i.ext?.tmdbId !== -1)
-      .sort((a, b) => (a.ext?.tmdbWatchAt ?? '').localeCompare(b.ext?.tmdbWatchAt ?? ''))
-      .slice(0, max)
+      .filter((i) => i.kind !== 'game' && !i.deleted && (i.ext?.toSort || i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status !== 'hidden')) && (!i.ext?.tmdbWatchAt || i.ext.tmdbWatchAt < two || i.ext?.tmdbV !== 2) && i.ext?.tmdbId !== -1)
+      // prima le serie, poi i mai controllati; massimo ~24 titoli per chiamata (Cloudflare gratuito: 50 richieste esterne)
+      .sort((a, b) => Number(b.kind === 'series') - Number(a.kind === 'series') || (a.ext?.tmdbWatchAt ?? '').localeCompare(b.ext?.tmdbWatchAt ?? ''))
+      .slice(0, Math.min(max, 24))
     const put = {}, alerts = []
     for (const i of todo) {
       try {
         const id = i.ext?.tmdbId ?? (await findId(token, i))
-        if (!id) { put[i.id] = { ...i, ext: { ...i.ext, tmdbId: -1, tmdbWatchAt: now }, t: Date.now() }; continue }
+        if (!id) { put[i.id] = { ...i, ext: { ...i.ext, tmdbId: -1, tmdbWatchAt: now, tmdbV: 2 }, t: Date.now() }; continue }
         const p = await providers(token, i.kind, id)
         const opts = mergeTmdb(i.watch?.opts, p, p.link || `https://www.themoviedb.org/${i.kind === 'series' ? 'tv' : 'movie'}/${id}/watch?locale=IT`)
         if (i.status === 'backlog' || i.status === 'wishlist') alerts.push(...newArrivals(i, opts, mine, now))
-        put[i.id] = { ...i, watch: { at: now, opts }, ext: { ...i.ext, tmdbId: id, tmdbWatchAt: now }, t: Date.now() }
+        put[i.id] = { ...i, watch: { at: now, opts }, ext: { ...i.ext, tmdbId: id, tmdbWatchAt: now, tmdbV: 2 }, t: Date.now() }
       } catch (e) { console.log('tmdb watch', i.title, e.message); if (/token/.test(e.message)) break }
     }
     await this.putItems(put)
@@ -297,7 +298,7 @@ export class BacklogState extends DurableObject {
       await this.ctx.storage.put('st', { ...st2, alerts: [...alerts, ...(st2.alerts ?? [])].slice(0, 30) })
       for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
     }
-    return { checked: Object.keys(put).length, alerts: alerts.length }
+    return { checked: Object.keys(put).length, alerts: alerts.length, left: Math.max(0, todo.length - Object.keys(put).length) }
   }
 
   // serie TV (TVmaze, gratis): episodi e avvisi per quelli nuovi

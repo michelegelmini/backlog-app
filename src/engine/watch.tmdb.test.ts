@@ -6,7 +6,9 @@ describe('disponibilità da TMDB', () => {
     expect(serviceOf('Netflix basic with Ads')?.service).toBe('netflix')
     expect(serviceOf('Paramount Plus Apple TV Channel')).toEqual({ service: 'paramount', addon: true })
     expect(serviceOf('Amazon Prime Video')?.service).toBe('prime')
-    expect(serviceOf('Rakuten TV')).toBeNull()
+    expect(serviceOf('Rakuten TV')?.service).toBe('rakutentv')
+    expect(serviceOf('HBO Max')?.service).toBe('hbo')
+    expect(serviceOf('MGM Plus Amazon Channel')).toEqual({ service: 'mgmplus', addon: true })
   })
   it('tiene i link diretti già noti e aggiunge la pagina per i nuovi', () => {
     const old = [{ service: 'netflix', name: 'Netflix', type: 'subscription', link: 'https://www.netflix.com/title/1' }, { service: 'apple', name: 'Apple TV', type: 'rent', link: 'https://tv.apple.com/x' }]

@@ -76,7 +76,10 @@ export function serviceOf(name: string): { service: string; addon: boolean } | n
   if (/prime video|amazon prime/.test(n) && !addon) return { service: 'prime', addon: false }
   if (/^apple tv(\+| plus)/.test(n)) return { service: 'apple', addon: false }
   if (/^now( tv)?$/.test(n) || n === 'now') return { service: 'now', addon: false }
-  return null
+  // tutti gli altri servizi restano (HBO Max, Infinity, Rakuten, RaiPlay…): Michele vuole vedere dove si trova, anche se non è suo
+  if (/hbo/.test(n)) return { service: 'hbo', addon }
+  const slug = n.replace(/\b(amazon|apple tv) channel\b/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 20)
+  return slug.length >= 2 ? { service: slug, addon } : null
 }
 /** Unisce: per ogni servizio in abbonamento o gratis secondo TMDB tiene il link diretto già noto (Streaming Availability),
  *  altrimenti un link alla pagina del titolo; noleggio e acquisto restano quelli già noti */
@@ -90,7 +93,7 @@ export function mergeTmdb(old: WatchOpt[] = [], prov: { flatrate?: TmdbProv[]; f
     if (seen.has(s.service + t)) return
     seen.add(s.service + t)
     const known = old.find((o) => o.service === s.service && o.type === t && !o.link.includes('themoviedb.org'))
-    const name = SERVICES.find(([id]) => id === s.service)?.[1] ?? p.provider_name
+    const name = SERVICES.find(([id]) => id === s.service)?.[1] ?? (s.service === 'hbo' ? 'HBO Max' : p.provider_name.replace(/ (Amazon|Apple TV) Channel$/i, ''))
     out.push(known ?? { service: s.service, name, type: t, link: page })
   }
   for (const p of prov.flatrate ?? []) add(p, 'subscription')
