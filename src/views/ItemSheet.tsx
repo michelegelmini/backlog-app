@@ -5,7 +5,7 @@ import { anchors, computeRating, CRITERIA, guessType, LEVELS, TYPES, WEIGHTS } f
 import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
 import { togAdd, togHas, togRemove, useTogether, newList } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
-import { streamable } from '../engine/watch'
+import { isMine, streamable } from '../engine/watch'
 import { isSeen, seasonSeen, setSeason, toggleEp } from '../engine/series'
 import { call, isDemo } from '../store'
 import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where } from '../ui'
@@ -193,7 +193,7 @@ function Wrap({ on, label, children }: { on: boolean; label: string; children: R
 // pulsante play della scheda: cerchio col colore del servizio, nome del servizio sotto
 function PlayAct({ i, mine }: { i: Item; mine: string[] }) {
   const all = streamable(i.watch?.opts, mine)
-  const ok = all.find((o) => o.type === 'free' || mine.includes(o.service))
+  const ok = all.find((o) => isMine(o, mine))
   if (ok) return <a className="act" href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch on ${ok.name}`}><span className={`ic play svc-${ok.service}`}><span className="glyph">▶</span></span>{ok.name}</a>
   const other = all[0]
   if (!i.watch) return <span className="act off" aria-disabled="true" title="Not checked yet: the streaming check runs a few titles a day"><span className="ic play off none"><span className="glyph">⏳</span></span>Checking soon</span>
@@ -262,13 +262,13 @@ function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; 
                     {(eps.length ? eps : Array.from({ length: n }, (_, e) => ({ s: sn, e: e + 1, name: '', date: '' }))).filter((x) => x.e <= n).map((x) => {
                       const done = isSeen(i, sn, x.e)
                       const links = data?.links[`${sn}-${x.e}`] ?? []
-                      const best = links.find((o) => o.type === 'free' || mine.includes(o.service)) ?? links[0]
+                      const best = links.find((o) => o.type === 'free' || (o.type === 'subscription' && mine.includes(o.service))) ?? links[0]
                       return (
                         <div key={x.e} className={`ep ${done ? 'on' : ''}`}>
                           <button className="epck" aria-pressed={done} aria-label={`Episode ${x.e} ${done ? 'watched' : 'not watched'}`} onClick={() => set(toggleEp(i, sn, x.e))}>{done ? '✓' : ''}</button>
                           <span className="ept"><b>E{x.e}</b> {x.name}<span className="muted small">{x.date ? ` · ${x.date}` : ''}</span></span>
                           {!best && data?.wait && <span className="hglass" title="Direct link paused: the daily limit of the streaming service is used up. It unlocks by itself in the next days.">⏳</span>}
-                          {best && <a className={`play svc-${best.service}${mine.includes(best.service) || best.type === 'free' ? '' : ' off'}`} href={best.link} target="_blank" rel="noopener noreferrer" aria-label={`Watch episode ${x.e} on ${best.name}`}><span className="glyph">▶</span></a>}
+                          {best && <a className={`play svc-${best.service}${(best.type === 'subscription' && mine.includes(best.service)) || best.type === 'free' ? '' : ' off'}`} href={best.link} target="_blank" rel="noopener noreferrer" aria-label={`Watch episode ${x.e} on ${best.name}`}><span className="glyph">▶</span></a>}
                         </div>
                       )
                     })}

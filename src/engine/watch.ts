@@ -42,7 +42,10 @@ export const streamable = (opts: WatchOpt[] = [], mine: string[] = []) =>
   opts.filter((o) => STREAM_TYPES.includes(o.type))
     .sort((a, b) => Number(mine.includes(b.service)) - Number(mine.includes(a.service)) || STREAM_TYPES.indexOf(a.type) - STREAM_TYPES.indexOf(b.type))
 /** Solo quelli nei servizi scelti da Michele (per l'etichetta "yours") */
-export const onMyServices = (opts: WatchOpt[] = [], mine: string[] = []) => streamable(opts, mine).filter((o) => o.type === 'free' || mine.includes(o.service))
+/** Guardabile davvero con i suoi abbonamenti: incluso nell'abbonamento o gratis. I canali extra (es. dentro Prime Video) si pagano a parte:
+ *  non contano (Michele, 25/12) */
+export const isMine = (o: WatchOpt, mine: string[] = []) => o.type === 'free' || (o.type === 'subscription' && mine.includes(o.service))
+export const onMyServices = (opts: WatchOpt[] = [], mine: string[] = []) => streamable(opts, mine).filter((o) => isMine(o, mine))
 
 /** Scelta automatica nel catalogo: stesso titolo (o titolo che inizia uguale) e anno ±1; a parità, quello con più opzioni */
 export function pickHit(hits: WatchHit[], title: string, year?: number, kind?: string): WatchHit | null {

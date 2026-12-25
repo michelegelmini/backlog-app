@@ -1,7 +1,7 @@
 // Riga di un film o di una serie da vedere, stile easyPod: locandina, una riga piccola di dati, titolo, pulsantini (servizio e trailer).
 import { useRef, useState } from 'react'
 import type { Item } from '../engine/types'
-import { streamable } from '../engine/watch'
+import { isMine, streamable } from '../engine/watch'
 import { Cover, safe, TrailerBtn } from '../ui'
 
 export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Film', i.runtime ? `${i.runtime} min` : null, i.genres?.[0]].filter(Boolean).join(' · ')
@@ -13,7 +13,7 @@ const glyph = (_service: string) => <span className="glyph">▶</span>
 
 export function PlayBtn({ i, mine, big }: { i: Item; mine: string[]; big?: boolean }) {
   const all = streamable(i.watch?.opts, mine)
-  const ok = all.find((o) => o.type === 'free' || mine.includes(o.service))
+  const ok = all.find((o) => isMine(o, mine))
   const cls = big ? 'play big' : 'play'
   if (ok) return <a className={`${cls} svc-${ok.service}`} href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${ok.name}`} title={`Watch on ${ok.name}`}>{big ? <>▶<span> Watch on {ok.name}</span></> : glyph(ok.service)}</a>
   const other = all[0]

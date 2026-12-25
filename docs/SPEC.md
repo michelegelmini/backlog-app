@@ -83,3 +83,4 @@
 - (25/12) Disponibilità in streaming da TMDB watch providers (dati JustWatch, gratis, col token di Michele): ogni 2 giorni per wishlist, in corso, serie e To sort; da lì copertine grigie e avvisi. Streaming Availability solo per i link diretti dei titoli che TMDB dà su un servizio di Michele (o mai visti da TMDB); senza link diretto il ▶ apre la pagina TMDB del titolo.
 - (25/12) TMDB non toglie mai un link diretto già confermato da Streaming Availability (es. Ahsoka su Disney+): lo toglie solo Streaming Availability, quando /changes lo segnala uscito.
 - (25/12) Toccando un avviso (notifica o riquadro New for you) si apre la scheda del titolo dentro l'app, non il sito del servizio.
+- (25/12) Conta come guardabile solo ciò che è incluso nell'abbonamento (o gratis): i canali extra a pagamento (es. dentro Prime Video), il noleggio e l'acquisto no: copertina grigia e ▶ sbiadito.

@@ -33,7 +33,7 @@ export const extra = (i, h) => ({ ...(!i.genres?.length && h.genres?.length ? { 
 
 /** Collega da solo al catalogo i film e le serie da vedere: stesso titolo e anno ±1 (vedi pickHit). Una ricerca per titolo */
 // serve il link diretto: TMDB dice che è su un mio servizio ma il link è solo la pagina del titolo; oppure TMDB non l'ha ancora visto
-const needsLink = (i, mine) => !i.ext?.tmdbWatchAt || (i.watch?.opts ?? []).some((o) => pageOnly(o) && (o.type === 'free' || mine.includes(o.service)))
+const needsLink = (i, mine) => !i.ext?.tmdbWatchAt || (i.watch?.opts ?? []).some((o) => pageOnly(o) && (o.type === 'free' || (o.type === 'subscription' && mine.includes(o.service))))
 export async function watchAutoLink(key, items, max = 10, mine = []) {
   const now = today()
   const todo = Object.values(items)

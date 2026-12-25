@@ -22,3 +22,11 @@ describe('disponibilità da TMDB', () => {
     expect(mergeTmdb([{ service: 'disney', name: 'Disney+', type: 'subscription', link: 'https://www.themoviedb.org/tv/1/watch' }], {}, 'p')).toEqual([])
   })
 })
+
+import { onMyServices } from './watch'
+describe('solo abbonamento', () => {
+  it('un canale extra dentro Prime non conta come mio', () => {
+    expect(onMyServices([{ service: 'prime', name: 'Prime Video', type: 'addon', link: 'https://x' }], ['prime'])).toHaveLength(0)
+    expect(onMyServices([{ service: 'prime', name: 'Prime Video', type: 'subscription', link: 'https://x' }], ['prime'])).toHaveLength(1)
+  })
+})
