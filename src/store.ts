@@ -8,7 +8,7 @@ export interface State {
   items: Record<string, Item>
   snaps: Snapshot[]
   st: Settings
-  has: { steamKey: boolean; psn: boolean; streaming?: boolean; apns?: boolean; devices?: number }
+  has: { steamKey: boolean; psn: boolean; streaming?: boolean; tmdb?: boolean; apns?: boolean; devices?: number }
 }
 
 const LS = 'backlog.v1'

@@ -12,13 +12,14 @@ import { Stats } from './views/Stats'
 import { Triage } from './views/Triage'
 import { Wrap } from './views/Wrap'
 import { inSection, UpNext, type Section } from './views/UpNext'
+import { WatchDiscover } from './views/WatchDiscover'
 
 type Tab = Section | 'wrap'
 type Sub = 'upnext' | 'discover' | 'library' | 'stats'
 const TABS: [Tab, string, keyof typeof Icon][] = [['games', 'Games', 'pad'], ['watch', 'Watch', 'film'], ['wrap', 'Wrap', 'wrap']]
 const SUBS: Record<Section, [Sub, string][]> = {
   games: [['upnext', 'Up next'], ['discover', 'Discover'], ['library', 'Library'], ['stats', 'Stats']],
-  watch: [['upnext', 'Up next'], ['library', 'Library'], ['stats', 'Stats']],
+  watch: [['upnext', 'Up next'], ['discover', 'Discover'], ['library', 'Library'], ['stats', 'Stats']],
 }
 const TITLE: Record<Tab, string> = { games: 'Games', watch: 'Films & series', wrap: 'Wrap' }
 
@@ -87,7 +88,7 @@ export default function App() {
           <>
             {tab !== 'wrap' && (
               <div className="seg subs" role="tablist" aria-label="Section">
-                {SUBS[tab].map(([v, l]) => <button key={v} role="tab" aria-selected={cur === v} aria-pressed={cur === v} onClick={() => { setSub({ ...sub, [tab]: v }); scrollTo(0, 0) }}>{l}{v === 'discover' && toSort ? <span className="c"> {toSort}</span> : null}</button>)}
+                {SUBS[tab].map(([v, l]) => <button key={v} role="tab" aria-selected={cur === v} aria-pressed={cur === v} onClick={() => { setSub({ ...sub, [tab]: v }); scrollTo(0, 0) }}>{l}{v === 'discover' && tab === 'games' && toSort ? <span className="c"> {toSort}</span> : null}</button>)}
               </div>
             )}
             {tab !== 'wrap' && !Object.keys(items).length && (
@@ -100,6 +101,7 @@ export default function App() {
             {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} save={save} />}
             {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
             {tab === 'games' && cur === 'discover' && <Triage inline items={items} save={(i) => save(i)} />}
+            {tab === 'watch' && cur === 'discover' && <WatchDiscover items={items} save={save} mine={s.st.services ?? []} />}
             {tab !== 'wrap' && cur === 'stats' && <Stats items={secItems} snaps={s.snaps} sec={tab} />}
             {tab === 'wrap' && <Wrap items={items} snaps={s.snaps} />}
           </>

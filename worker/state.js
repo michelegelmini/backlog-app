@@ -7,6 +7,7 @@ import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
 import { planSagas } from '../src/engine/sagas'
+import { suggest } from './tmdb.js'
 import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -19,12 +20,12 @@ export class BacklogState extends DurableObject {
   async getAll() {
     const s = this.ctx.storage
     const snaps = [...(await s.list({ prefix: 'snap:' }))].map(([, v]) => v)
-    const sec = await s.get(['sec:steamKey', 'sec:psnRefresh', 'sec:motnKey', 'sec:apns', 'sec:devices'])
+    const sec = await s.get(['sec:steamKey', 'sec:psnRefresh', 'sec:motnKey', 'sec:apns', 'sec:devices', 'sec:tmdb'])
     return {
       items: await this.items(),
       st: (await s.get('st')) ?? {},
       snaps,
-      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: sec.has('sec:motnKey'), apns: sec.has('sec:apns'), devices: (sec.get('sec:devices') ?? []).length },
+      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: sec.has('sec:motnKey'), tmdb: sec.has('sec:tmdb'), apns: sec.has('sec:apns'), devices: (sec.get('sec:devices') ?? []).length },
     }
   }
 
@@ -107,6 +108,12 @@ export class BacklogState extends DurableObject {
     const patch = Object.fromEntries(put.map((i) => [i.id, i]))
     await this.putItems(patch)
     return { saved: put.length, added: put.filter((i) => i.id.includes('-s-')).length }
+  }
+
+  async suggest() {
+    const token = await this.secret('tmdb')
+    if (!token) throw new Error('Suggestions: paste the TMDB token in Settings')
+    return suggest(token, await this.items())
   }
 
   async runtimes(max) {

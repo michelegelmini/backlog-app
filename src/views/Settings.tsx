@@ -16,6 +16,7 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [steamKey, setSteamKey] = useState('')
   const [npsso, setNpsso] = useState('')
   const [motn, setMotn] = useState('')
+  const [tmdb, setTmdb] = useState('')
   const [apns, setApns] = useState({ p8: '', keyId: '', teamId: '', env: 'both' })
   const [services, setServices] = useState<string[]>(s.st.services ?? [])
   const [msg, setMsg] = useState<Record<string, string>>({})
@@ -119,6 +120,18 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
           })}>Check now</button>
         </div>
         {msg.watch && <p className="small">{msg.watch}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Suggestions</h2>
+        <p className="muted small">Films and series similar to the ones you loved, in Watch → Discover. Free read access token from themoviedb.org (Settings → API). This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <label className="field"><span className="lab">TMDB read access token {s.has.tmdb ? '(saved)' : ''}</span>
+          <input type="password" autoComplete="off" value={tmdb} placeholder={s.has.tmdb ? '••••••••' : 'Paste the token'} onChange={(e) => setTmdb(e.target.value.trim())} />
+        </label>
+        <div className="btns">
+          <button className="pill soft" disabled={!linked || !tmdb} onClick={() => run('tmdb', async () => { await call('/api/secret/tmdb', { key: tmdb }); setTmdb(''); await pull(); return 'Token saved.' })}>Save</button>
+        </div>
+        {msg.tmdb && <p className="small">{msg.tmdb}</p>}
       </section>
 
       <section className="card">

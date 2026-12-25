@@ -238,3 +238,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
 .saga .t{font-size:14px;font-weight:700;line-height:1.2}
 .saga i{position:absolute;left:0;bottom:0;height:4px;background:var(--acc)}
 .saga[aria-pressed=true]{outline:2px solid var(--acc)}
+.big3.two{grid-template-columns:1fr 1fr}
+.because{font-size:14px;font-weight:600;color:var(--acc);margin:2px 0}
+.facts.center{justify-content:center}
+.tcard .meta{margin-top:4px}

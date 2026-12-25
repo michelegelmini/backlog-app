@@ -81,6 +81,12 @@ async function route(request, env, ctx) {
       await s.setSecret('motnKey', body.key || null)
       return Response.json({ ok: true })
     }
+    if (pathname === '/api/secret/tmdb' && request.method === 'POST') {
+      if (body.key && !/^[A-Za-z0-9._-]{30,600}$/.test(body.key)) return err(400, 'That does not look like a TMDB read access token')
+      await s.setSecret('tmdb', body.key || null)
+      return Response.json({ ok: true })
+    }
+    if (pathname === '/api/discover/watch' && request.method === 'GET') return Response.json(await s.suggest())
     if (pathname === '/api/watch/search' && request.method === 'GET') {
       const key = await s.secret('motnKey')
       if (!key) return err(400, 'Streaming: paste the API key in Settings')
