@@ -90,10 +90,11 @@ export function SwipeGame({ card, count, left, right, mid, others, onClose, done
         <>
           <div key={card.key} className="gstage" {...bind} style={style}>
             <div className="gmedia">
-              <div className="gcov none" />{cover && <img className="gcov" src={cover} alt="" onError={(e) => { e.currentTarget.style.display = "none" }} />}
+              <div className="gcov none" />{cover && <img className="gblur" src={cover} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.display = "none" }} />}{cover && <img className="gcov" src={cover} alt="" onError={(e) => { e.currentTarget.style.display = "none" }} />}
               {vid?.mp4 && <video className={`gvid${moving ? ' on' : ''}`} src={vid.mp4} autoPlay muted={!sound} loop playsInline onPlaying={() => setMoving(true)} />}
               {vid?.yt && <div className={`gyt${moving ? ' on' : ''}`}><iframe key={String(sound)} src={playerUrl(vid.yt, true, sound)} title="" tabIndex={-1} allow="autoplay; encrypted-media" onLoad={() => setTimeout(() => setMoving(true), 4000)} /></div>}
-              <div className="gshield" />{/* sopra al video: lo swipe resta al gioco */}
+              <div className="gshield" />
+              <button className="gtr" onClick={() => openTrailer(card.tq)} aria-label="Watch the trailer with sound" title="Trailer"><span>▶</span></button>{/* sopra al video: lo swipe resta al gioco */}
             </div>
             {dx > 30 && <span className="stamp yes">{right.stamp ?? right.label.toUpperCase()}</span>}
             {dx < -30 && <span className="stamp no">{left.stamp ?? left.label.toUpperCase()}</span>}
@@ -102,11 +103,8 @@ export function SwipeGame({ card, count, left, right, mid, others, onClose, done
               <p className="gmeta">{card.meta}</p>
               {card.notes}
               {card.item.genres?.length ? <p className="ggen">{card.item.genres.slice(0, 4).join(' · ')}</p> : null}
-              {card.item.about && <p className={`gabout${more || moving ? '' : ' clamp'}`} onClick={() => setMore(!more)}>{card.item.about}</p>}
-              <div className="gacts">
-                {card.play}
-                <button className="gtr" onClick={() => openTrailer(card.tq)} aria-label="Watch the trailer with sound" title="Trailer"><span>▶</span></button>
-              </div>
+              {card.item.about && <p className={`gabout${more ? '' : ' clamp'}`} onClick={() => setMore(!more)}>{card.item.about}</p>}
+              {card.play && <div className="gacts">{card.play}</div>}
               {others}
             </div>
           </div>

@@ -521,3 +521,25 @@ body.gaming{overflow:hidden}
 .tdeck{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:#23262e;font-size:12px;font-weight:900;pointer-events:none;box-shadow:0 1px 4px #0006}
 .tdeck.d3{color:#59bf40}.tdeck.d2{color:#ffc82c}.tdeck.d1{color:#c4c4c4}
 .tdeck.shift{left:32px}
+.drow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dmore{background:none;border:0;padding:0;font-size:12px;font-weight:600;color:var(--acc);text-decoration:none}
+.game .dmore{color:#fffb}
+/* 25/12 sera: minigioco senza scatti. Riquadro del video fisso fin dall'inizio: copertina intera su sfondo sfocato,
+   poi il trailer 16:9 compare in dissolvenza nello stesso riquadro; le informazioni sotto non si muovono mai */
+.game .gstage,.game.moving .gstage{justify-content:flex-start}
+.game .gmedia,.game.moving .gmedia{position:relative;inset:auto;flex:none;width:100%;height:clamp(220px,46vh,560px);aspect-ratio:auto;min-height:0;margin:0;background:#000;--mh:clamp(220px,46vh,560px)}
+.gblur{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(28px) brightness(.55);transform:scale(1.1)}
+.game .gcov,.game.moving .gcov{inset:auto;left:50%;top:calc(env(safe-area-inset-top) + 10px);bottom:10px;height:auto;width:auto;max-width:100%;transform:translateX(-50%);object-fit:contain;animation:none;opacity:1;transition:opacity 1.2s;border-radius:6px;box-shadow:0 8px 30px #000a}
+.game .gcov{position:absolute}
+.game.moving .gcov{opacity:0}
+.game .gcov.none{left:0;right:0;width:100%;transform:none}
+.game .gyt iframe,.game.moving .gyt iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(var(--mh) * 16 / 9));height:auto;aspect-ratio:16/9}
+.game .gvid,.game.moving .gvid{object-fit:contain}
+.game .gshield,.game.moving .gshield{background:linear-gradient(to bottom,#0000 70%,#000 100%)}
+.game .ginfo,.game.moving .ginfo{margin-top:0;padding-top:12px;background:none;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+.game .gabout{max-height:none;overflow:visible}
+@media (min-aspect-ratio:1/1){.game .gmedia,.game.moving .gmedia{height:46vh;--mh:46vh}}
+.game .gtr{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;height:42px;width:60px}
+.game.moving .gtr{opacity:.85}
+.game .gmedia,.game.moving .gmedia{height:clamp(200px,40vh,540px);--mh:clamp(200px,40vh,540px)}
+.game .gacts{justify-content:flex-start}

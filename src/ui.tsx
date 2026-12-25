@@ -227,13 +227,21 @@ const NOTE: Record<number, string> = { 4: '✓', 3: '!', 2: '✕', 1: 'i' } // t
 const NOTE_ORDER = [2, 3, 1, 4]
 export const deckLabel = (i: Item) => (i.deck ? DECK[i.deck.cat]?.[0] ?? 'Unknown' : '')
 export function DeckInfo({ i, full = true }: { i: Item; full?: boolean }) {
+  const [all, setAll] = useState(false)
   if (i.kind !== 'game' || !i.deck) return null
   const [label, sym] = DECK[i.deck.cat] ?? DECK[0]
   const notes = [...i.deck.notes].sort((a, b) => NOTE_ORDER.indexOf(a.k) - NOTE_ORDER.indexOf(b.k)) // blocchi, avvisi, informazioni, poi ciò che va bene
+  // in vista solo blocchi e avvisi (Michele: quelli verdi non servono subito); il resto dietro "All details"
+  const bad = notes.filter((n) => n.k === 2 || n.k === 3)
+  const shown = all ? notes : bad
+  const rest = notes.length - bad.length
   return (
     <div className={`deck d${i.deck.cat}`}>
-      <span className="dhead"><span className="dsym">{sym}</span><b>Steam Deck {label}</b></span>
-      {full && notes.length > 0 && <ul className="dnotes">{notes.map((n, k) => <li key={k} className={`n${n.k}`}><span>{NOTE[n.k] ?? '·'}</span>{n.t}</li>)}</ul>}
+      <span className="drow">
+        <span className="dhead"><span className="dsym">{sym}</span><b>Steam Deck {label}</b></span>
+        {full && rest > 0 && <button type="button" className="dmore" onClick={(e) => { e.stopPropagation(); setAll(!all) }}>{all ? 'Less' : bad.length ? `All details (${notes.length})` : 'Details'}</button>}
+      </span>
+      {full && shown.length > 0 && <ul className="dnotes">{shown.map((n, k) => <li key={k} className={`n${n.k}`}><span>{NOTE[n.k] ?? '·'}</span>{n.t}</li>)}</ul>}
     </div>
   )
 }
