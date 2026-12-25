@@ -77,12 +77,12 @@ export const SAGAS: Saga[] = [
 export type SagaRules = Record<string, { seen?: 'all' | 'films' | number[] }>
 
 const kindOf = (e: SagaEntry) => e.kind ?? 'film'
-/** Stesso titolo (o uno contenuto nell'altro con l'anno giusto), stesso tipo */
+/** Stesso titolo (o uno contenuto nell'altro con l'anno giusto, a parole intere: "Part II" non è "Part III"), stesso tipo */
 export function sameTitle(i: Item, e: SagaEntry) {
   if (i.kind !== kindOf(e) || i.deleted) return false
   const a = normTitle(i.title), b = normTitle(e.title)
   if (a === b) return !i.year || Math.abs(i.year - e.year) <= 1
-  return !!i.year && Math.abs(i.year - e.year) <= 1 && (a.includes(b) || b.includes(a)) && Math.min(a.length, b.length) >= 5
+  return !!i.year && Math.abs(i.year - e.year) <= 1 && (` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `)) && Math.min(a.length, b.length) >= 5
 }
 
 /** Titoli da salvare: quelli già in libreria ricevono la saga (e "visto" se la regola lo dice), quelli mancanti si aggiungono */

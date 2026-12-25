@@ -23,4 +23,8 @@ describe('saghe', () => {
     expect(out.find((i) => i.title === 'Andor')!.status).toBe('backlog')
     expect(out.find((i) => i.title === 'Rogue One: A Star Wars Story')!.status).toBe('backlog')
   })
+  it('non scambia Part II e Part III usciti a un anno di distanza', () => {
+    const out = planSagas({}, { bttf: { seen: [0, 1] } }, '2026-12-25', 1)
+    expect(out.map((i) => i.status)).toEqual(['done', 'done', 'backlog'])
+  })
 })
