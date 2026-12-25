@@ -282,3 +282,12 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .saga[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-3px}
 .stars{color:#ff9f0a;font-weight:700;margin-right:6px}
 .wrow .wcov{width:64px;min-width:0;height:auto;box-shadow:none;border-radius:8px;display:block;align-self:center}
+/* righe: al posto di ▶ l'icona del servizio (lettere nei suoi colori), quadrata come un'icona */
+.play:not(.big){min-width:0;width:34px;height:26px;padding:0;border-radius:7px}
+.play:not(.big):has(.glyph){font-family:-apple-system,"SF Pro Display",system-ui,sans-serif}
+.glyph{font-weight:900;font-size:14px;letter-spacing:-.5px;line-height:1}
+.play.svc-netflix:not(.big){background:#000}.play.svc-netflix .glyph{color:#e50914;font-size:17px}
+.play.svc-prime .glyph{font-size:10px;font-weight:800;letter-spacing:0}
+.play.svc-now .glyph{font-size:10px;letter-spacing:0}
+.play.svc-apple .glyph{font-size:12px}
+.play.svc-disney .glyph{font-size:13px}
