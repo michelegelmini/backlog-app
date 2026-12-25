@@ -28,3 +28,16 @@ describe('saghe', () => {
     expect(out.map((i) => i.status)).toEqual(['done', 'done', 'backlog'])
   })
 })
+
+describe('saghe da smistare', () => {
+  it('sort: i titoli nuovi vanno in To sort, quelli già in libreria restano come sono', () => {
+    const items = { a: { id: 'a', kind: 'film', title: 'Pulp Fiction', year: 1994, status: 'done', addedAt: 'x', t: 0 } as Item }
+    const out = planSagas(items, { tarantino: { sort: true } }, '2026-12-25', 1)
+    const pulp = out.find((i) => i.id === 'a')!
+    expect(pulp.status).toBe('done')
+    const dp = out.find((i) => i.title === 'Death Proof')!
+    expect(dp.status).toBe('hidden')
+    expect(dp.ext?.toSort).toBe('saghe')
+    expect(dp.warn).toBe('horror')
+  })
+})

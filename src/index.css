@@ -243,3 +243,4 @@ details.more[open] summary::after{transform:rotate(90deg)}
 .facts.center{justify-content:center}
 .tcard .meta{margin-top:4px}
 ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:space-between}
+.value h3{font-size:15px;margin:16px 0 4px}.value .kpis{margin:8px 0}

@@ -3,7 +3,7 @@ import { normTitle } from './merge'
 // Saghe (Collections) di film e serie: elenchi pubblici in ordine di uscita, uguali per tutti gli utenti.
 // Cosa è già visto lo decide ogni utente nei suoi dati, non qui.
 
-export interface SagaEntry { title: string; year: number; kind?: 'film' | 'series' }
+export interface SagaEntry { title: string; year: number; kind?: 'film' | 'series'; warn?: 'horror' | 'gore' }
 export interface Saga { id: string; name: string; entries: SagaEntry[] }
 
 const f = (title: string, year: number): SagaEntry => ({ title, year })
@@ -78,12 +78,26 @@ export const SAGAS: Saga[] = [
     f('Mission: Impossible – Rogue Nation', 2015), f('Mission: Impossible – Fallout', 2018), f('Mission: Impossible – Dead Reckoning Part One', 2023),
     f('Mission: Impossible – The Final Reckoning', 2025),
   ] },
+  // Tarantino: avvisi perché Michele non regge horror e splatter
+  { id: 'tarantino', name: 'Quentin Tarantino', entries: [
+    { ...f('Reservoir Dogs', 1992), warn: 'gore' }, f('Pulp Fiction', 1994), f('Jackie Brown', 1997), { ...f('Kill Bill: Volume 1', 2003), warn: 'gore' }, f('Kill Bill: Volume 2', 2004),
+    { ...f('Death Proof', 2007), warn: 'horror' }, { ...f('Inglourious Basterds', 2009), warn: 'gore' }, { ...f('Django Unchained', 2012), warn: 'gore' },
+    { ...f('The Hateful Eight', 2015), warn: 'gore' }, f('Once Upon a Time in Hollywood', 2019),
+  ] },
+  { id: 'oceans', name: "Ocean's", entries: [f("Ocean's Eleven", 2001), f("Ocean's Twelve", 2004), f("Ocean's Thirteen", 2007), f("Ocean's 8", 2018)] },
+  { id: 'bourne', name: 'Bourne', entries: [f('The Bourne Identity', 2002), f('The Bourne Supremacy', 2004), f('The Bourne Ultimatum', 2007), f('The Bourne Legacy', 2012), f('Jason Bourne', 2016)] },
+  { id: 'mib', name: 'Men in Black', entries: [f('Men in Black', 1997), f('Men in Black II', 2002), f('Men in Black 3', 2012), f('Men in Black: International', 2019)] },
+  { id: 'apes', name: 'Planet of the Apes', entries: [f('Rise of the Planet of the Apes', 2011), f('Dawn of the Planet of the Apes', 2014), f('War for the Planet of the Apes', 2017), f('Kingdom of the Planet of the Apes', 2024)] },
+  { id: 'sherlock', name: 'Sherlock Holmes', entries: [f('Sherlock Holmes', 2009), f('Sherlock Holmes: A Game of Shadows', 2011)] },
+  { id: 'kingsman', name: 'Kingsman', entries: [f('Kingsman: The Secret Service', 2014), f('Kingsman: The Golden Circle', 2017), f("The King's Man", 2021)] },
+  { id: 'madmax', name: 'Mad Max', entries: [f('Mad Max', 1979), f('Mad Max 2', 1981), f('Mad Max Beyond Thunderdome', 1985), f('Mad Max: Fury Road', 2015), f('Furiosa: A Mad Max Saga', 2024)] },
+  { id: 'ghostbusters', name: 'Ghostbusters', entries: [f('Ghostbusters', 1984), f('Ghostbusters II', 1989), f('Ghostbusters', 2016), f('Ghostbusters: Afterlife', 2021), f('Ghostbusters: Frozen Empire', 2024)] },
   { id: 'godfather', name: 'The Godfather', entries: [f('The Godfather', 1972), f('The Godfather Part II', 1974), f('The Godfather Part III', 1990)] },
 ]
 
 
 /** Regole di un utente: per ogni saga da aggiungere, cosa ha già visto (tutto, solo i film, o le posizioni nell'elenco) */
-export type SagaRules = Record<string, { seen?: 'all' | 'films' | number[] }>
+export type SagaRules = Record<string, { seen?: 'all' | 'films' | number[]; sort?: boolean }> // sort: i titoli nuovi vanno in Discover → To sort
 
 const kindOf = (e: SagaEntry) => e.kind ?? 'film'
 /** Stesso titolo (o uno contenuto nell'altro con l'anno giusto, a parole intere: "Part II" non è "Part III"), stesso tipo */
@@ -107,12 +121,13 @@ export function planSagas(items: Record<string, Item>, rules: SagaRules, day: st
       if (old) {
         const tags = [...new Set([...(old.sagas ?? []), saga.id])]
         const force = seen && old.status !== 'done'
-        if (!force && tags.length === (old.sagas ?? []).length) return
-        out[old.id] = { ...old, sagas: tags, ...(force ? { status: 'done', statusByUser: true, queue: undefined } : {}), t: now }
+        const warn = e.warn && !old.warn ? { warn: e.warn } : {}
+        if (!force && tags.length === (old.sagas ?? []).length && !warn.warn) return
+        out[old.id] = { ...old, sagas: tags, ...warn, ...(force ? { status: 'done', statusByUser: true, queue: undefined } : {}), t: now }
         return
       }
       const id = `${kindOf(e)}-s-${saga.id}-${normTitle(e.title).replace(/ /g, '-')}`
-      out[id] = { id, kind: kindOf(e), title: e.title, year: e.year, status: seen ? 'done' : 'backlog', statusByUser: true, addedAt: day, sagas: [saga.id], t: now }
+      out[id] = { id, kind: kindOf(e), title: e.title, year: e.year, status: seen ? 'done' : 'backlog', statusByUser: true, addedAt: day, sagas: [saga.id], ...(e.warn ? { warn: e.warn } : {}), ...(r.sort && !seen ? { status: 'hidden' as const, ext: { toSort: 'saghe' } } : {}), t: now }
     })
   }
   return Object.values(out)

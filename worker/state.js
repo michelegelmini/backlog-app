@@ -1,5 +1,6 @@
 // Stato di Backlog in un Durable Object con SQLite: un solo oggetto ("michele").
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
+import { fillPrices } from './prices.js'
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
 import { extra, watchAutoLink, watchCheck, watchInfo, watchShow } from './streaming.js'
@@ -112,6 +113,15 @@ export class BacklogState extends DurableObject {
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
     return { done: Object.values(patch).filter((v) => v.cover).length, tried: Object.keys(patch).length, left }
+  }
+
+  // prezzi Steam (valore della libreria, costo per ora)
+  async prices(max) {
+    const patch = await fillPrices(await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { priced: Object.values(patch).filter((v) => v.store?.list != null || v.store?.free).length, tried: Object.keys(patch).length }
   }
 
   // saghe: aggiunge i titoli mancanti e segna la saga su quelli presenti (regole dell'utente: cosa ha già visto)

@@ -1,11 +1,12 @@
 // Scheda di un titolo: stato, coda, voto, date, episodi, note.
 import { useState } from 'react'
 import { horrorRisk, multiOnly, today } from '../engine/merge'
-import { anchors, computeRating, CRITERIA, guessType, hoursPerEuro, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
+import { anchors, computeRating, CRITERIA, guessType, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
+import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, ytTrailer } from '../ui'
-import { metaOf } from './WatchRow'
+import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
@@ -35,7 +36,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
   const setScore = (p: Partial<Score>) => { const score = { ...sc, ...p }; set({ score, rating: computeRating(score) }) }
   const setCrit = (k: Criterion, v: number | undefined) => setScore({ v: { ...sc.v, [k]: v } })
   const toggleTag = (t: Tag) => set({ tags: i.tags?.includes(t) ? i.tags.filter((x) => x !== t) : [...(i.tags ?? []), t] })
-  const value = hoursPerEuro(i)
+  const ph = perHour(i), toEuro = hoursTo(i)
   const word = (s: Status) => (i.kind !== 'game' ? WATCH_WORD[s] ?? STATUS[s] : s === 'playing' ? 'Playing' : STATUS[s])
   const isGame = i.kind === 'game'
   const watchNow = isGame ? undefined : streamable(i.watch?.opts)[0]
@@ -50,6 +51,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
             <div className="info">
               <span className="meta">{metaOf(i)}</span>
               <h3>{i.title}</h3>
+              <Warn i={i} />
               {i.genres && i.genres.length > 1 && <span className="muted small">{i.genres.slice(0, 3).join(' · ')}</span>}
               {(i.status === 'done' || i.status === 'playing') && i.service && <span className="muted small">Watched on {i.service}{i.finishedAt ? ` · ${i.finishedAt}` : ''}</span>}
               {i.kind === 'series' && i.ep && <span className="muted small">{i.ep.seen}{i.ep.total ? `/${i.ep.total}` : ''} episodes seen</span>}
@@ -171,9 +173,10 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
       {i.kind === 'game' && (
         <div className="two">
           <label className="field"><span className="lab">Price paid (€)</span>
-            <input type="number" inputMode="decimal" min="0" step="0.01" value={i.price ?? ''} onChange={(e) => set({ price: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            <input type="number" inputMode="decimal" min="0" step="0.01" value={i.price ?? ''} placeholder={i.store?.free ? 'Free' : i.store?.list != null ? (i.store.list / 100).toFixed(2) : ''} onChange={(e) => set({ price: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            {i.price == null && i.store?.list != null && <span className="muted small">Using the Steam price{i.store.now != null && i.store.now < i.store.list ? `, now ${money(i.store.now)} on sale` : ''}</span>}
           </label>
-          <div className="field"><span className="lab">Value</span><span className="muted">{value != null ? `${value} h per €` : 'Add the price'}</span></div>
+          <div className="field"><span className="lab">Cost per hour</span><span className="muted">{ph != null ? `${money(ph)} an hour${ph <= CINEMA_PER_HOUR ? ' · cheaper than the cinema' : ''}${toEuro ? ` · ${toEuro} h more to reach €1` : ''}` : i.store?.free ? 'Free to play' : (i.price != null || i.store?.list != null) ? 'Play at least half an hour' : 'Add the price'}</span></div>
         </div>
       )}
       {i.kind === 'game' && (

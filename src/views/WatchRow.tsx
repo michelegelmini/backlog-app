@@ -19,6 +19,7 @@ export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item;
           <span className="info">
             <span className="meta">{metaOf(i)}</span>
             <span className="t">{i.title}</span>
+            <Warn i={i} />
             {note && <span className="muted small">{note}</span>}
           </span>
         </button>
@@ -70,4 +71,10 @@ export function SortList({ list, mine, open, reorder }: { list: Item[]; mine: st
       })}
     </ul>
   )
+}
+
+/** Avviso horror o molto violento (film e serie) */
+export function Warn({ i }: { i: Item }) {
+  if (!i.warn) return null
+  return <span className={`warn ${i.warn === 'horror' ? 'strong' : 'mild'}`} role="note">{i.warn === 'horror' ? '⚠︎ Horror' : '⚠︎ Very violent'}</span>
 }

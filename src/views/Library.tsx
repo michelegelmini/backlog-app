@@ -34,7 +34,7 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
   const genres = [...new Set(all.flatMap((i) => i.genres ?? []))].sort()
 
   // saghe presenti nella libreria, con quanti titoli sono già visti
-  const sagas = sec === 'watch' ? SAGAS.map((s) => { const l = all.filter((i) => i.sagas?.includes(s.id)); return { ...s, n: l.length, seen: l.filter((i) => i.status === 'done').length } }).filter((s) => s.n) : []
+  const sagas = sec === 'watch' ? SAGAS.map((s) => { const l = all.filter((i) => i.sagas?.includes(s.id) && i.status !== 'hidden' && !i.ext?.toSort); return { ...s, n: l.length, seen: l.filter((i) => i.status === 'done').length } }).filter((s) => s.n) : []
   const cur = sagas.find((s) => s.id === saga)
 
   return (

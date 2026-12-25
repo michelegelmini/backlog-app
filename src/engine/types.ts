@@ -15,6 +15,7 @@ export interface Item {
   status: Status
   statusByUser?: boolean // true se lo stato l'ha scelto Michele: gli import non lo toccano più
   minutes?: number // tempo di gioco totale (dagli import o a mano)
+  store?: { list?: number; now?: number; at: string; free?: boolean; gone?: boolean } // prezzo pieno e attuale sullo Steam Store italiano, in centesimi
   lastPlayed?: string // AAAA-MM-GG
   cover?: string // https
   year?: number // anno di uscita
@@ -24,6 +25,7 @@ export interface Item {
   modes?: string[] // categorie dello Store di Steam (Single-player, Online PvP…)
   reviews?: { desc: string; pct: number; n: number; src: string } // valutazione degli utenti (Steam)
   stags?: string[] // tag degli utenti di Steam (SteamSpy), per l'avviso horror
+  warn?: 'horror' | 'gore' // avviso per film e serie: horror, o molto violento/splatter
   sagas?: string[] // saghe (Collections) di film e serie, id in src/engine/sagas.ts
   fun?: boolean // con status endless: "Just for fun" (cazzeggio)
   rating?: number // 1–10

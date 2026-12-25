@@ -150,6 +150,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/snaps/backdate' && request.method === 'POST') return Response.json(await s.backdate(String(body.date ?? '')))
     if (pathname === '/api/sagas' && request.method === 'POST') return Response.json(await s.sagas(body.rules))
     if (pathname === '/api/watch/info' && request.method === 'POST') return Response.json(await s.watchInfo(Math.min(40, Number(body.max) || 15)))
+    if (pathname === '/api/prices' && request.method === 'POST') return Response.json(await s.prices(Math.min(600, Number(body.max) || 300)))
     if (pathname === '/api/runtimes' && request.method === 'POST') return Response.json(await s.runtimes(Math.min(60, Number(body.max) || 25)))
     if (pathname === '/api/covers' && request.method === 'POST') return Response.json(await s.covers(10, !!body.force))
     if (pathname === '/api/watch/auto' && request.method === 'POST') return Response.json(await s.watchAuto(10))
@@ -183,6 +184,7 @@ async function nightly(s, guest) {
     try { await s.covers(10) } catch (e) { console.log('covers:', e.message) }
     try { await s.watchInfo(15) } catch (e) { console.log('watch info:', e.message) }
     try { await s.runtimes(25) } catch (e) { console.log('runtimes:', e.message) }
+    try { await s.prices(120) } catch (e) { console.log('prices:', e.message) }
     try { await s.watchCheck(25) } catch (e) { console.log('watch:', e.message) }
     await s.snapshot()
   }

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { platformName, playWithEstimate, summary } from '../engine/stats'
 import type { Item, Platform, Snapshot } from '../engine/types'
 import { Cover, hours } from '../ui'
+import { CINEMA_PER_HOUR, costOf, hoursTo, libraryValue, money, perHour } from '../engine/value'
 
 const M = 'JFMAMJJASOND'.split('')
 const PCOL: Record<string, string> = { steam: 'var(--steam)', ps5: 'var(--ps)', ps4: 'var(--ps4)', switch: 'var(--switch)' }
@@ -24,6 +25,7 @@ export function Stats({ items, snaps, sec = 'games' }: { items: Record<string, I
   const late = play.firstDay && play.firstDay > `${year}-01-07` ? play.firstDay : ''
   // giochi aperti nell'anno (ultima partita da Steam e PlayStation): si conoscono solo le ore totali, non quelle dell'anno
   const touched = Object.values(items).filter((i) => i.kind === 'game' && i.lastPlayed?.startsWith(String(year)) && (i.minutes ?? 0) > 0).sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))
+  const val = useMemo(() => libraryValue(items), [items])
   const finished = Object.values(items).filter((i) => i.status === 'done' && i.finishedAt?.startsWith(String(year))).sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!))
 
   return (
@@ -114,6 +116,32 @@ export function Stats({ items, snaps, sec = 'games' }: { items: Record<string, I
         <section className="card">
           <h2>Most played</h2>
           <ul className="rows">{top.map(([id, m], n) => <li key={id} className="row"><span className="num">{n + 1}</span><Cover i={items[id]} size="s" /><span className="grow"><span className="t">{items[id].title}</span><span className="muted small">{platformName(items[id].platform)}</span></span><span className="muted">{hours(m)}</span></li>)}</ul>
+        </section>
+      )}
+
+      {val.priced > 0 && (
+        <section className="card value">
+          <h2>Value for money</h2>
+          <p className="muted small">Whole library, all years. Price = what you paid if you wrote it in the game's sheet, otherwise today's full price on the Italian Steam Store{val.unknown ? `. ${val.unknown} games have no price yet (PlayStation, Switch or not on sale): add it in their sheet` : ''}.</p>
+          <div className="kpis">
+            <div className="card"><b>{money(val.spent, true)}</b><span>library worth ({val.priced} games)</span></div>
+            <div className="card"><b>{val.perHour != null ? money(val.perHour) : '–'}</b><span>per hour played ({val.hours} h)</span></div>
+            <div className="card"><b>{money(val.unplayed.value, true)}</b><span>never played ({val.unplayed.n} games)</span></div>
+            <div className="card"><b>{val.free.hours} h</b><span>in {val.free.n} free games</span></div>
+          </div>
+          {val.perHour != null && <p className="small">{val.perHour < CINEMA_PER_HOUR ? `${Math.round((CINEMA_PER_HOUR / Math.max(1, val.perHour)) * 10) / 10}× cheaper than the cinema` : 'More expensive than the cinema'} (a €9.50 ticket for a 2-hour film is {money(CINEMA_PER_HOUR)} an hour).{val.nowValue < val.listValue ? ` With today's Steam sales the library would cost ${money(val.nowValue, true)}.` : ''}</p>}
+          {(() => { const tot = val.tiers.reduce((a, t) => a + t.n, 0) + val.unplayed.n; const col = ['var(--pc)', 'var(--ps)', '#ff9500', 'var(--ink3)']; const parts = [...val.tiers, { label: 'Never played', n: val.unplayed.n, value: val.unplayed.value }]; return tot > 0 && (<>
+            <div className="stack" aria-hidden="true">{parts.map((t, k) => <i key={t.label} style={{ width: `${(t.n / tot) * 100}%`, background: col[k] }} />)}</div>
+            <ul className="legend">{parts.map((t, k) => <li key={t.label}><i style={{ background: col[k] }} />{t.label}<span className="muted">{t.n} {t.n === 1 ? 'game' : 'games'} · {money(t.value, true)}</span></li>)}</ul>
+          </>) })()}
+          {val.best.length > 0 && <><h3>Best value</h3>
+            <ul className="rows">{val.best.map((i) => <li key={i.id} className="row"><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{money(costOf(i)!)} · {hours(i.minutes)}</span></span><span className="muted">{money(perHour(i)!)}/h</span></li>)}</ul></>}
+          {val.worst.length > 0 && <><h3>Most expensive per hour</h3>
+            <ul className="rows">{val.worst.map((i) => <li key={i.id} className="row"><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{money(costOf(i)!)} · {hours(i.minutes)}</span></span><span className="muted">{money(perHour(i)!)}/h</span></li>)}</ul></>}
+          {val.almost.length > 0 && <><h3>Almost at €1 an hour</h3>
+            <ul className="rows">{val.almost.map((i) => <li key={i.id} className="row"><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">now {money(perHour(i)!)}/h</span></span><span className="muted">{hoursTo(i)} h to go</span></li>)}</ul></>}
+          {Object.keys(val.byPlatform).length > 1 && <><h3>By platform</h3>
+            <ul className="rows">{Object.entries(val.byPlatform).sort((a, b) => b[1].spent - a[1].spent).map(([p, v]) => <li key={p} className="row"><span className="grow">{platformName(p as Platform)}</span><span className="muted">{money(v.spent, true)} · {v.hours >= 1 ? `${money(Math.round(v.spent / v.hours))}/h` : 'not played'}</span></li>)}</ul></>}
         </section>
       )}
 

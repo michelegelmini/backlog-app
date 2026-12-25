@@ -6,7 +6,7 @@ import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
 import { Cover, safe, Seg, ytTrailer } from '../ui'
-import { metaOf } from './WatchRow'
+import { metaOf, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
 type Mode = 'prioritize' | 'foryou' | 'sort'
@@ -83,6 +83,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
             <Cover i={cur} size="l" />
             <span className="meta muted small">{metaOf(cur)}</span>
             <h3>{cur.title}</h3>
+            <Warn i={cur} />
             <Play i={cur} mine={mine} />
             {cur.about && <p className="about">{cur.about}</p>}
           </div>
@@ -102,6 +103,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
             <Cover i={cur} size="l" />
             <span className="meta muted small">{metaOf(cur)}</span>
             <h3>{cur.title}</h3>
+            <Warn i={cur} />
             <Play i={cur} mine={mine} />
             {cur.about && <p className="about">{cur.about}</p>}
           </div>
