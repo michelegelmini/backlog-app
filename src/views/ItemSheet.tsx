@@ -7,7 +7,7 @@ import { togAdd, togHas, togRemove, useTogether } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, ytTrailer } from '../ui'
-import { metaOf, Warn } from './WatchRow'
+import { metaOf, PlayBtn, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
@@ -16,7 +16,7 @@ const ORDER: Status[] = ['backlog', 'maybe', 'playing', 'endless', 'done', 'drop
 const WATCH_ORDER: Status[] = ['backlog', 'playing', 'done', 'dropped', 'hidden']
 const WATCH_WORD: Partial<Record<Status, string>> = { backlog: 'Want to watch', wishlist: 'Want to watch', playing: 'Watching', done: 'Watched' }
 
-export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; all: Item[]; save: (i: Item) => void; remove: (i: Item) => void; onClose: () => void }) {
+export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { item: Item; all: Item[]; save: (i: Item) => void; remove: (i: Item) => void; onClose: () => void; mine?: string[] }) {
   const [i, setI] = useState(item)
   const set = (p: Partial<Item>) => { const n = { ...i, ...p }; setI(n); save(n) }
   const setStatus = (status: Status) => {
@@ -41,7 +41,6 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
   const lists = useTogether()
   const word = (s: Status) => (i.kind !== 'game' ? WATCH_WORD[s] ?? STATUS[s] : s === 'playing' ? 'Playing' : STATUS[s])
   const isGame = i.kind === 'game'
-  const watchNow = isGame ? undefined : streamable(i.watch?.opts)[0]
   const [more, setMore] = useState(false)
 
   return (
@@ -60,7 +59,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
             </div>
           </div>
           <div className="facts">
-            {watchNow ? <a className="pill" href={safe(watchNow.link)} target="_blank" rel="noopener noreferrer">▶ Watch on {watchNow.name}</a> : <span className="pill off" aria-disabled="true">▶ Not streaming in Italy</span>}
+            <PlayBtn i={i} mine={mine} big />
             <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
             {['backlog', 'wishlist'].includes(i.status)
               ? <button className="mini mine" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}>✓ In wishlist</button>

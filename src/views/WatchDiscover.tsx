@@ -6,7 +6,7 @@ import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
 import { Cover, safe, Seg, ytTrailer } from '../ui'
-import { metaOf, Warn } from './WatchRow'
+import { metaOf, PlayBtn, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
 type Mode = 'prioritize' | 'foryou' | 'sort'
@@ -142,7 +142,7 @@ function Play({ i, mine }: { i: Item; mine: string[] }) {
   const o = streamable(i.watch?.opts, mine)[0]
   return (
     <div className="facts center">
-      {o ? <a className="pill" href={safe(o.link)} target="_blank" rel="noopener noreferrer">▶ Watch on {o.name}</a> : <span className="pill off">▶ Not streaming in Italy</span>}
+      <PlayBtn i={i} mine={mine} big />
       <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
     </div>
   )

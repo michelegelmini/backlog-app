@@ -246,3 +246,39 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .value h3{font-size:15px;margin:16px 0 4px}.value .kpis{margin:8px 0}
 .tacts{display:flex;gap:8px;justify-content:flex-end;padding:0 0 10px}.mini.ghost{background:none;color:var(--ink2)}
 .wrow.tog{flex-wrap:wrap}.wrow.tog .tacts{width:100%}
+/* righe film (25/12): locandina alta come la riga, testi e pulsanti piccoli */
+.wrow .wmain{display:flex;flex-direction:row;align-items:stretch;gap:12px;padding:8px 0}
+.wrow .wcov{flex:none;padding:0;background:none;border:0}
+.wrow .wcov .cov.s{width:64px}
+.wrow .wright{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;flex:1}
+.wrow .wopen{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit}
+.wrow .wopen .meta{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wrow .wopen .t{font-size:15px;font-weight:600;line-height:1.2}
+.wrow .wopen .warn{font-size:11px;padding:2px 8px;margin:3px 0 0}
+.wrow .wacts{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;padding-left:0;gap:6px}
+.wrow .mini{height:26px;font-size:12px}
+/* play colorato col servizio */
+.play{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:40px;height:26px;padding:0 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;background:var(--acc)}
+.play.big{height:34px;padding:0 14px;font-size:14px}
+.play.svc-disney{background:linear-gradient(120deg,#00c9b7,#1b4dff)}
+.play.svc-netflix{background:#e50914}
+.play.svc-paramount{background:#0064ff}
+.play.svc-prime{background:#00a8e1}
+.play.svc-now{background:#00594f}
+.play.svc-apple{background:#1d1d1f}
+.play.svc-mubi{background:#001489}
+.play.off{opacity:.38;cursor:default;filter:saturate(.7)}
+.play.off .lbl{font-weight:600;font-size:11px}
+.play.off.none{background:var(--bg3);color:var(--ink3);opacity:1}
+/* Collections: bordo della selezionata non tagliato, sfondo con le locandine */
+.sagas{padding:3px 3px 6px;margin:0 -3px}
+.saga{min-height:84px;justify-content:flex-end;background:#1c1c1e;color:#fff;border:0}
+.saga .sbg{position:absolute;inset:0;display:flex;transition:opacity .3s}
+.saga .sbg img{flex:1;min-width:0;height:100%;object-fit:cover}
+.saga::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#000c 100%)}
+.saga .t,.saga .sn{position:relative;z-index:1}
+.saga .sn{color:#fffc}
+.saga i{z-index:1}
+.saga[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-3px}
+.stars{color:#ff9f0a;font-weight:700;margin-right:6px}
+.wrow .wcov{width:64px;min-width:0;height:auto;box-shadow:none;border-radius:8px;display:block;align-self:center}

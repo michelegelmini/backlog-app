@@ -3,12 +3,12 @@ import { useMemo, useState } from 'react'
 import { neverOpened, normTitle, untriaged } from '../engine/merge'
 import { family, FAMILY_NAME, type Family } from '../engine/stats'
 import type { Item } from '../engine/types'
-import { Cover, fam, hours, Icon, playingWord, where } from '../ui'
+import { Cover, fam, hours, Icon, playingWord, safe, where } from '../ui'
 import { inSection, type Section } from './UpNext'
 import { SAGAS } from '../engine/sagas'
 
 type Filter = 'all' | 'backlog' | 'maybe' | 'endless' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
-type Sort = 'title' | 'hours' | 'recent'
+type Sort = 'title' | 'hours' | 'recent' | 'rating'
 const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['maybe', 'Not sure'], ['endless', 'Endless'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['hidden', 'Hidden']]
 
 export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: { items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string }[]; clearAlerts?: () => void }) {
@@ -28,13 +28,13 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
     .filter((i) => plat === 'any' || (i.kind === 'game' && family(i.platform) === plat))
     .filter((i) => genre === 'any' || i.genres?.includes(genre))
     .filter((i) => !nq || normTitle(i.title).includes(nq))
-    .sort((a, b) => saga ? (a.year ?? 0) - (b.year ?? 0) : (sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
+    .sort((a, b) => saga ? (a.year ?? 0) - (b.year ?? 0) : (sort === 'rating' ? (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title) : sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
   const count = (x: Filter) => all.filter((i) => (x === 'all' ? i.status !== 'hidden' : x === 'never' ? neverOpened(i) : i.status === x)).length
   const plats = [...new Set(all.filter((i) => i.kind === 'game').map((i) => family(i.platform)))]
   const genres = [...new Set(all.flatMap((i) => i.genres ?? []))].sort()
 
   // saghe presenti nella libreria, con quanti titoli sono già visti
-  const sagas = sec === 'watch' ? SAGAS.map((s) => { const l = all.filter((i) => i.sagas?.includes(s.id) && i.status !== 'hidden' && !i.ext?.toSort); return { ...s, n: l.length, seen: l.filter((i) => i.status === 'done').length } }).filter((s) => s.n) : []
+  const sagas = sec === 'watch' ? SAGAS.map((s) => { const l = all.filter((i) => i.sagas?.includes(s.id) && i.status !== 'hidden' && !i.ext?.toSort); return { ...s, n: l.length, seen: l.filter((i) => i.status === 'done').length, covers: l.filter((i) => safe(i.cover)).sort((a, b) => (a.year ?? 0) - (b.year ?? 0)).slice(0, 4).map((i) => safe(i.cover)) } }).filter((s) => s.n) : []
   const cur = sagas.find((s) => s.id === saga)
 
   return (
@@ -45,8 +45,10 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
           <div className="sagas">
             {sagas.map((s) => (
               <button key={s.id} className="saga" aria-pressed={saga === s.id} onClick={() => setSaga(saga === s.id ? null : s.id)}>
+                {/* sfondo con le locandine della saga: più ne hai visti, più si accende (come la barra di easyPod) */}
+                <span className="sbg" aria-hidden="true" style={{ opacity: 0.25 + 0.75 * (s.seen / s.n) }}>{s.covers.map((c) => <img key={c} src={c} alt="" loading="lazy" referrerPolicy="no-referrer" />)}</span>
                 <span className="t">{s.name}</span>
-                <span className="muted small">{s.seen}/{s.n} seen</span>
+                <span className="small sn">{s.seen}/{s.n} seen</span>
                 <i style={{ width: `${(s.seen / s.n) * 100}%` }} />
               </button>
             ))}
@@ -87,7 +89,7 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
             </select>
           )}
           <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="title">A–Z</option><option value="hours">Most played</option><option value="recent">Recent</option>
+            <option value="title">A–Z</option>{sec === 'games' && <option value="hours">Most played</option>}<option value="recent">Recent</option><option value="rating">Rating</option>
           </select>
         </div>
         {grid.length ? (
@@ -96,7 +98,7 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
               <button key={i.id} className={`tile ${fam(i)}`} onClick={() => open(i)} aria-label={`${i.title}, ${where(i)}`}>
                 <Cover i={i} />
                 <span className="t">{i.title}</span>
-                <span className="muted small"><span className="pbadge">{where(i)}</span>{i.minutes ? ' · ' + hours(i.minutes) : ''}{i.status === 'playing' && !i.minutes ? ' · ' + playingWord(i) : ''}</span>
+                <span className="muted small">{i.rating ? <span className="stars">★ {i.rating}</span> : null}<span className="pbadge">{where(i)}</span>{i.minutes ? ' · ' + hours(i.minutes) : ''}{i.status === 'playing' && !i.minutes ? ' · ' + playingWord(i) : ''}</span>
               </button>
             ))}
           </div>

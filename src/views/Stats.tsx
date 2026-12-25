@@ -51,6 +51,12 @@ export function Stats({ items, snaps, sec = 'games' }: { items: Record<string, I
               <div className="card"><b>{mins ? Math.round(mins / 60) : '–'}</b><span>hours of films</span></div>
               <div className="card"><b>{Object.values(items).filter((i) => i.status === 'backlog' || i.status === 'wishlist').length}</b><span>in your wishlist</span></div>
             </div>
+            {(() => { const top = Object.values(items).filter((i) => i.kind !== 'game' && i.rating && !i.deleted).sort((a, b) => b.rating! - a.rating! || (b.finishedAt ?? '').localeCompare(a.finishedAt ?? '')).slice(0, 10); return top.length > 0 && (
+              <section className="card">
+                <h2>Top rated</h2>
+                <p className="muted small">All years. Sort the library by Rating to see every vote.</p>
+                <ul className="rows">{top.map((i, n) => <li key={i.id} className="row"><span className="num">{n + 1}</span><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{[i.year, i.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span></span><span className="stars">★ {i.rating}</span></li>)}</ul>
+              </section>) })()}
             <section className="card">
               <h2>Watched per month</h2>
               <div className="bars" role="img" aria-label={'Watched per month: ' + per.map((m, n) => `${M[n]} ${m}`).join(', ')}>
@@ -144,6 +150,12 @@ export function Stats({ items, snaps, sec = 'games' }: { items: Record<string, I
             <ul className="rows">{Object.entries(val.byPlatform).sort((a, b) => b[1].spent - a[1].spent).map(([p, v]) => <li key={p} className="row"><span className="grow">{platformName(p as Platform)}</span><span className="muted">{money(v.spent, true)} · {v.hours >= 1 ? `${money(Math.round(v.spent / v.hours))}/h` : 'not played'}</span></li>)}</ul></>}
         </section>
       )}
+
+      {(() => { const top = Object.values(items).filter((i) => i.kind === 'game' && i.rating && !i.deleted).sort((a, b) => b.rating! - a.rating!).slice(0, 10); return top.length > 0 && (
+        <section className="card">
+          <h2>Top rated</h2>
+          <ul className="rows">{top.map((i, n) => <li key={i.id} className="row"><span className="num">{n + 1}</span><Cover i={i} size="s" /><span className="grow"><span className="t">{i.title}</span><span className="muted small">{platformName(i.platform)}{i.minutes ? ' · ' + hours(i.minutes) : ''}</span></span><span className="stars">★ {i.rating}</span></li>)}</ul>
+        </section>) })()}
 
       {touched.length > 0 && (
         <section className="card">

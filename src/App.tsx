@@ -119,7 +119,7 @@ export default function App() {
         ))}
       </nav>
 
-      {open && <ItemSheet key={open.id} item={open} all={Object.values(items)} save={(i: Item) => save(i)} remove={(i) => save({ ...i, deleted: true })} onClose={() => setOpenId(null)} />}
+      {open && <ItemSheet key={open.id} item={open} all={Object.values(items)} save={(i: Item) => save(i)} remove={(i) => save({ ...i, deleted: true })} onClose={() => setOpenId(null)} mine={s.st.services ?? []} />}
       {adding && <AddSheet start={tab === 'watch' ? 'film' : 'game'} items={s.items} save={(i) => {
         save(i)
         // film e serie: collegamento automatico al catalogo dello streaming (e locandina), poi si rilegge

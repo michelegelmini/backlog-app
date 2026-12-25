@@ -6,27 +6,36 @@ import { Cover, safe, ytTrailer } from '../ui'
 
 export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Film', i.runtime ? `${i.runtime} min` : null, i.genres?.[0]].filter(Boolean).join(' · ')
 
+/** Pulsante play: colorato col servizio se è tra i miei abbonamenti (o gratis); spento, col colore del servizio sbiadito,
+ *  se è in streaming solo su un servizio che non ho; grigio se non è in streaming in Italia */
+export function PlayBtn({ i, mine, big }: { i: Item; mine: string[]; big?: boolean }) {
+  const all = streamable(i.watch?.opts, mine)
+  const ok = all.find((o) => o.type === 'free' || mine.includes(o.service))
+  const cls = big ? 'play big' : 'play'
+  if (ok) return <a className={`${cls} svc-${ok.service}`} href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${ok.name}`} title={`Watch on ${ok.name}`}>▶{big ? <span> Watch on {ok.name}</span> : null}</a>
+  const other = all[0]
+  if (other) return <span className={`${cls} off svc-${other.service}`} aria-disabled="true" title={`Only on ${other.name}, not in your subscriptions`}>▶<span className="lbl">{big ? ` Only on ${other.name}` : other.name}</span></span>
+  return <span className={`${cls} off none`} aria-disabled="true" title="Not streaming in Italy">▶{big ? <span className="lbl"> Not streaming in Italy</span> : null}</span>
+}
+
 export function WatchRow({ i, mine, open, note, grip, links = true }: { i: Item; mine: string[]; open: (i: Item) => void; note?: string; grip?: React.ReactNode; links?: boolean }) {
-  // un solo servizio (prima i miei abbonamenti), con ▶ = apre il film; accanto il trailer
-  const o = streamable(i.watch?.opts, mine)[0]
-  const more = streamable(i.watch?.opts, mine).length - 1
+  // locandina alta come la riga; a destra dati, titolo e pulsantini piccoli (play colorato col servizio, trailer)
   void links
   return (
     <>
       <span className="wmain">
-        <button className="wopen" onClick={() => open(i)} aria-label={`${i.title}, details`}>
-          <Cover i={i} size="s" />
-          <span className="info">
+        <button className="wcov" onClick={() => open(i)} aria-label={`${i.title}, details`} tabIndex={-1}><Cover i={i} size="s" /></button>
+        <span className="wright">
+          <button className="wopen" onClick={() => open(i)} aria-label={`${i.title}, details`}>
             <span className="meta">{metaOf(i)}</span>
             <span className="t">{i.title}</span>
             <Warn i={i} />
             {note && <span className="muted small">{note}</span>}
+          </button>
+          <span className="wacts">
+            <PlayBtn i={i} mine={mine} />
+            <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>Trailer</a>
           </span>
-        </button>
-        <span className="wacts">
-          {o && <a className={`mini watch ${mine.includes(o.service) ? 'mine' : ''}`} href={safe(o.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${o.name}`}>▶ Watch on {o.name}{more > 0 ? <span className="muted"> +{more}</span> : null}</a>}
-          {!o && <span className="mini off" aria-disabled="true">▶ Not streaming in Italy</span>}
-          <a className="mini ghost" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer" aria-label={`Trailer of ${i.title}`}>Trailer</a>
         </span>
       </span>
       {grip}
