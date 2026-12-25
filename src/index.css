@@ -502,3 +502,5 @@ body.gaming{overflow:hidden}
 .game.moving .gshield{background:none}
 .game.moving .ginfo{margin-top:0;padding-top:14px;background:none;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
 @media (min-aspect-ratio:1/1){.game.moving .gmedia{width:auto;height:58%;margin-left:auto;margin-right:auto}}
+/* finestra larga (Mac): video più basso, testo più largo, pulsanti sempre visibili */
+@media (min-aspect-ratio:1/1){.game.moving .gmedia{height:46%}.game .ginfo{max-width:900px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}.game.moving .gabout{max-height:7.2em;overflow-y:auto}}
