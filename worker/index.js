@@ -22,9 +22,12 @@ async function whoIs(request, env) {
   const h = await sha(key)
   if (h === env.SYNC_KEY_HASH) return OWNER
   const users = (await stub(env).secret('users')) ?? []
-  return users.some((u) => u.hash === h) ? 'u-' + h.slice(0, 24) : null
+  const u = users.find((x) => x.hash === h)
+  return u ? objOf(u) : null
 }
-const userNames = async (env) => [OWNER, ...((await stub(env).secret('users')) ?? []).map((u) => 'u-' + u.hash.slice(0, 24))]
+// oggetto (libreria e lista Together) di una persona: resta lo stesso anche se la si reinvita con una chiave nuova
+const objOf = (u) => u.obj ?? 'u-' + u.hash.slice(0, 24)
+const userNames = async (env) => [OWNER, ...((await stub(env).secret('users')) ?? []).map(objOf)]
 const newKey = () => { const a = crypto.getRandomValues(new Uint8Array(24)); return [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('') }
 
 async function importSteam(s) {
@@ -71,7 +74,7 @@ async function route(request, env, ctx) {
     // liste condivise tra il proprietario e ogni persona invitata (nell'oggetto del proprietario)
     if (pathname.startsWith('/api/together')) {
       const users = (await stub(env).secret('users')) ?? []
-      const lists = owner ? users.map((u) => ({ id: 'u-' + u.hash.slice(0, 24), name: u.name })) : [{ id: me, name: 'Together' }]
+      const lists = owner ? users.map((u) => ({ id: objOf(u), name: u.name })) : [{ id: me, name: 'Together' }]
       const o = stub(env)
       if (request.method === 'GET') return Response.json({ lists: await Promise.all(lists.map(async (l) => ({ ...l, items: await o.togGet(l.id) }))) })
       const l = lists.find((x) => x.id === body.list)
@@ -99,8 +102,9 @@ async function route(request, env, ctx) {
       const name = String(body.name ?? '').trim().slice(0, 40)
       if (!name) return err(400, 'Write a name')
       const key = newKey()
-      const users = ((await s.secret('users')) ?? []).filter((u) => u.name !== name)
-      await s.setSecret('users', [...users, { name, hash: await sha(key), at: new Date().toISOString().slice(0, 10) }])
+      const all = (await s.secret('users')) ?? [], prev = all.find((u) => u.name === name)
+      const hash = await sha(key)
+      await s.setSecret('users', [...all.filter((u) => u.name !== name), { name, hash, obj: prev ? objOf(prev) : 'u-' + hash.slice(0, 24), at: new Date().toISOString().slice(0, 10) }])
       return Response.json({ name, key })
     }
     if (pathname === '/api/users/remove' && request.method === 'POST') {
