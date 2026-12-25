@@ -411,3 +411,4 @@ a.row,.rows a{text-decoration:none;color:inherit}
 .ep .ept{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ep.on .ept{color:var(--ink2)}
 .ep .play:not(.big){width:34px;height:24px}
+.sheethead{margin:0 -16px;padding:0 16px}

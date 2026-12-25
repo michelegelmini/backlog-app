@@ -43,8 +43,9 @@ export async function watchAutoLink(key, items, max = 10) {
   const patch = {}
   for (const i of todo) {
     let hits
-    try { hits = await watchSearch(key, i.kind, i.title) } catch (e) { if (/limit|key/.test(e.message)) break; continue }
-    const h = pickHit(hits, i.title, i.year, i.kind)
+    // per le serie con nome italiano si cerca prima il titolo inglese (ext.tvq, es. Money Heist)
+    try { hits = await watchSearch(key, i.kind, i.ext?.tvq || i.title) } catch (e) { if (/limit|key/.test(e.message)) break; continue }
+    const h = pickHit(hits, i.ext?.tvq || i.title, i.year, i.kind) ?? pickHit(hits, i.title, i.year, i.kind)
     patch[i.id] = h
       ? { ...i, ...extra(i, h), cover: i.cover?.startsWith('https://') ? i.cover : h.cover ?? i.cover, year: i.year ?? h.year, ext: { ...i.ext, motnId: h.motnId, motnTried: now }, watch: { at: now, opts: h.opts } }
       : { ...i, ext: { ...i.ext, motnTried: now } }
