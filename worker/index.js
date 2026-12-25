@@ -164,6 +164,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
     if (pathname === '/api/series/episodes' && request.method === 'GET') return Response.json(await s.episodes(new URL(request.url).searchParams.get('id') ?? ''))
+    if (pathname === '/api/watch/tmdb' && request.method === 'POST') return Response.json(await s.tmdbWatch(Math.min(200, Number(body.max) || 100)))
     if (pathname === '/api/series/fill' && request.method === 'POST') return Response.json(await s.shows(Math.min(60, Number(body.max) || 30)))
     if (pathname === '/api/trailer' && request.method === 'GET') return Response.json(await trailer(s, new URL(request.url)))
     if (pathname === '/api/secret/streaming' && request.method === 'POST') {
@@ -247,6 +248,7 @@ async function nightly(s, guest) {
     }
     try { await s.genres(15) } catch (e) { console.log('genres:', e.message) }
     // prima il controllo della wishlist (avvisi), poi il resto: Streaming Availability ha 1.000 richieste al mese
+    try { await s.tmdbWatch(150) } catch (e) { console.log('tmdb watch:', e.message) }
     try { await s.watchCheck(8) } catch (e) { console.log('watch:', e.message) }
     try { await s.watchAuto(5) } catch (e) { console.log('watch auto:', e.message) }
     try { await s.sagaWatch() } catch (e) { console.log('saga watch:', e.message) }

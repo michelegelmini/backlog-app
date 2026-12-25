@@ -39,7 +39,7 @@ export interface Item {
   next?: { date: string; s: number; e: number } // serie: prossimo episodio annunciato
   runtime?: number // minuti, film
   queue?: number // posizione nella coda "Up next" (più basso = prima)
-  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string; motnId?: string; coverTried?: string; motnTried?: string; infoTried?: string; tagsTried?: string; steamMatch?: number; trailerV?: number; trailerTried?: string; extraTried?: string; rtTried?: string; wiTried?: string; later?: string; tmdbId?: number; toSort?: string; tvmazeId?: number; tvq?: string; seenRule?: unknown; showTried?: string }
+  ext?: { steamAppId?: number; psnTitleId?: string; psnConceptId?: number; itunesId?: number; psPlus?: boolean; genresTried?: string; motnId?: string; coverTried?: string; motnTried?: string; infoTried?: string; tagsTried?: string; steamMatch?: number; trailerV?: number; trailerTried?: string; extraTried?: string; rtTried?: string; wiTried?: string; later?: string; tmdbId?: number; toSort?: string; tvmazeId?: number; tvq?: string; tmdbWatchAt?: string; seenRule?: unknown; showTried?: string }
   watch?: { at: string; opts: { service: string; name: string; type: string; link: string }[] } // dove vederlo (film e serie)
   byDevice?: { deck?: number } // Steam: minuti su Steam Deck (il resto è PC)
   score?: Score // voto per criteri (giochi): rating ne è il risultato

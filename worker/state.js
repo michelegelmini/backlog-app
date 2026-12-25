@@ -9,7 +9,8 @@ import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
 import { episodeList, fillShows } from './series.js'
 import { planSagas } from '../src/engine/sagas'
-import { collectionParts, suggest } from './tmdb.js'
+import { collectionParts, findId, providers, suggest } from './tmdb.js'
+import { mergeTmdb, newArrivals } from '../src/engine/watch'
 import { SAGAS, sameTitle } from '../src/engine/sagas'
 import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
@@ -194,7 +195,7 @@ export class BacklogState extends DurableObject {
     if (!key) return { linked: 0 }
     max = await this.motnAllow(max)
     if (!max) return { linked: 0, tried: 0, budget: true }
-    const patch = await watchAutoLink(key, await this.items(), max)
+    const patch = await watchAutoLink(key, await this.items(), max, ((await this.ctx.storage.get('st')) ?? {}).services ?? [])
     await this.motnUse(Object.keys(patch).length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
@@ -267,6 +268,36 @@ export class BacklogState extends DurableObject {
     await this.ctx.storage.put('eps:' + id, c)
     // wait: i link diretti ci sarebbero ma oggi le richieste a Streaming Availability sono finite (clessidra nell'app)
     return { list: c.list, links: c.links ?? {}, linksAt: c.linksAt, wait: !!(key && i.ext?.motnId && !c.linksAt) }
+  }
+
+  // dove si vedono film e serie, da TMDB (dati JustWatch, gratis): copertine grigie e avvisi senza crediti di Streaming Availability
+  async tmdbWatch(max = 120) {
+    const token = await this.secret('tmdb')
+    if (!token) return { checked: 0 }
+    const st = (await this.ctx.storage.get('st')) ?? {}, mine = st.services ?? [], now = today()
+    const two = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)
+    const todo = Object.values(await this.items())
+      .filter((i) => i.kind !== 'game' && !i.deleted && (i.ext?.toSort || i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status !== 'hidden')) && (!i.ext?.tmdbWatchAt || i.ext.tmdbWatchAt < two) && i.ext?.tmdbId !== -1)
+      .sort((a, b) => (a.ext?.tmdbWatchAt ?? '').localeCompare(b.ext?.tmdbWatchAt ?? ''))
+      .slice(0, max)
+    const put = {}, alerts = []
+    for (const i of todo) {
+      try {
+        const id = i.ext?.tmdbId ?? (await findId(token, i))
+        if (!id) { put[i.id] = { ...i, ext: { ...i.ext, tmdbId: -1, tmdbWatchAt: now }, t: Date.now() }; continue }
+        const p = await providers(token, i.kind, id)
+        const opts = mergeTmdb(i.watch?.opts, p, p.link || `https://www.themoviedb.org/${i.kind === 'series' ? 'tv' : 'movie'}/${id}/watch?locale=IT`)
+        if (i.status === 'backlog' || i.status === 'wishlist') alerts.push(...newArrivals(i, opts, mine, now))
+        put[i.id] = { ...i, watch: { at: now, opts }, ext: { ...i.ext, tmdbId: id, tmdbWatchAt: now }, t: Date.now() }
+      } catch (e) { console.log('tmdb watch', i.title, e.message); if (/token/.test(e.message)) break }
+    }
+    await this.putItems(put)
+    if (alerts.length) {
+      const st2 = (await this.ctx.storage.get('st')) ?? {}
+      await this.ctx.storage.put('st', { ...st2, alerts: [...alerts, ...(st2.alerts ?? [])].slice(0, 30) })
+      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
+    }
+    return { checked: Object.keys(put).length, alerts: alerts.length }
   }
 
   // serie TV (TVmaze, gratis): episodi e avvisi per quelli nuovi

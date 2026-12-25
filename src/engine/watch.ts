@@ -62,3 +62,40 @@ export function newArrivals(before: Item, opts: WatchOpt[], mine: string[], at: 
 }
 
 export const SERVICES: [string, string][] = [['netflix', 'Netflix'], ['disney', 'Disney+'], ['prime', 'Prime Video'], ['apple', 'Apple TV'], ['paramount', 'Paramount+'], ['now', 'NOW'], ['mubi', 'MUBI']]
+
+// ---- disponibilità da TMDB (dati JustWatch, gratis): quali servizi, senza link diretti ----
+export interface TmdbProv { provider_name: string }
+/** Nome del fornitore TMDB → id del servizio (come in SERVICES); i canali dentro Prime ecc. sono add-on */
+export function serviceOf(name: string): { service: string; addon: boolean } | null {
+  const n = name.toLowerCase()
+  const addon = /channel|amazon channel|apple tv channel/.test(n)
+  if (n.includes('netflix')) return { service: 'netflix', addon: false }
+  if (n.includes('disney')) return { service: 'disney', addon: false }
+  if (n.includes('paramount')) return { service: 'paramount', addon }
+  if (n.includes('mubi')) return { service: 'mubi', addon }
+  if (/prime video|amazon prime/.test(n) && !addon) return { service: 'prime', addon: false }
+  if (/^apple tv(\+| plus)/.test(n)) return { service: 'apple', addon: false }
+  if (/^now( tv)?$/.test(n) || n === 'now') return { service: 'now', addon: false }
+  return null
+}
+/** Unisce: per ogni servizio in abbonamento o gratis secondo TMDB tiene il link diretto già noto (Streaming Availability),
+ *  altrimenti un link alla pagina del titolo; noleggio e acquisto restano quelli già noti */
+export function mergeTmdb(old: WatchOpt[] = [], prov: { flatrate?: TmdbProv[]; free?: TmdbProv[]; ads?: TmdbProv[] }, page: string): WatchOpt[] {
+  const out: WatchOpt[] = []
+  const seen = new Set<string>()
+  const add = (p: TmdbProv, type: string) => {
+    const s = serviceOf(p.provider_name)
+    if (!s) return
+    const t = s.addon ? 'addon' : type
+    if (seen.has(s.service + t)) return
+    seen.add(s.service + t)
+    const known = old.find((o) => o.service === s.service && o.type === t && !o.link.includes('themoviedb.org'))
+    const name = SERVICES.find(([id]) => id === s.service)?.[1] ?? p.provider_name
+    out.push(known ?? { service: s.service, name, type: t, link: page })
+  }
+  for (const p of prov.flatrate ?? []) add(p, 'subscription')
+  for (const p of [...(prov.free ?? []), ...(prov.ads ?? [])]) add(p, 'free')
+  return [...out, ...old.filter((o) => !STREAM_TYPES.includes(o.type))]
+}
+/** Il link è solo la pagina del titolo (manca quello diretto) */
+export const pageOnly = (o: WatchOpt) => o.link.includes('themoviedb.org')

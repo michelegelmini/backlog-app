@@ -17,7 +17,7 @@ const kindOf = (t) => (t === 'tv' ? 'series' : 'film')
 const typeOf = (k) => (k === 'series' ? 'tv' : 'movie')
 const yearOf = (x) => Number(String(x.release_date ?? x.first_air_date ?? '').slice(0, 4)) || undefined
 
-async function findId(token, i) {
+export async function findId(token, i) {
   const q = `/search/${typeOf(i.kind)}?language=en-US&query=${encodeURIComponent(i.title)}${i.year ? (i.kind === 'series' ? `&first_air_date_year=${i.year}` : `&year=${i.year}`) : ''}`
   const r = await get(token, q)
   return r.results?.[0]?.id
@@ -55,4 +55,10 @@ export async function collectionParts(token, query) {
   if (!c) return []
   const d = await get(token, `/collection/${c.id}?language=en-US`)
   return (d.parts ?? []).map((p) => ({ tmdbId: p.id, title: p.title, year: yearOf(p), date: p.release_date || '', cover: p.poster_path ? IMG + p.poster_path : undefined, about: p.overview || undefined }))
+}
+
+/** Dove si vede in Italia (dati JustWatch): { flatrate, free, ads, rent, buy, link } oppure null */
+export async function providers(token, kind, tmdbId) {
+  const r = await get(token, `/${typeOf(kind)}/${tmdbId}/watch/providers`)
+  return r.results?.IT ?? {}
 }

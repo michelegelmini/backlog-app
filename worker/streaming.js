@@ -1,5 +1,5 @@
 // Dove vedere film e serie: Streaming Availability API (Movie of the Night). Chiave gratuita, incollata in Settings.
-import { hitOf, newArrivals, optsOf, pickHit } from '../src/engine/watch'
+import { hitOf, newArrivals, optsOf, pageOnly, pickHit } from '../src/engine/watch'
 import { today } from '../src/engine/merge'
 
 const API = 'https://api.movieofthenight.com/v4'
@@ -32,12 +32,14 @@ export async function watchOf(key, motnId) {
 export const extra = (i, h) => ({ ...(!i.genres?.length && h.genres?.length ? { genres: h.genres } : {}), ...(!i.runtime && h.runtime && i.kind === 'film' ? { runtime: h.runtime } : {}), ...(!i.about && h.about ? { about: h.about } : {}) })
 
 /** Collega da solo al catalogo i film e le serie da vedere: stesso titolo e anno ±1 (vedi pickHit). Una ricerca per titolo */
-export async function watchAutoLink(key, items, max = 10) {
+// serve il link diretto: TMDB dice che è su un mio servizio ma il link è solo la pagina del titolo; oppure TMDB non l'ha ancora visto
+const needsLink = (i, mine) => !i.ext?.tmdbWatchAt || (i.watch?.opts ?? []).some((o) => pageOnly(o) && (o.type === 'free' || mine.includes(o.service)))
+export async function watchAutoLink(key, items, max = 10, mine = []) {
   const now = today()
   const todo = Object.values(items)
     // solo wishlist: i titoli To sort si collegano quando Michele li sceglie (risparmio di richieste, 25/12)
     // le serie anche viste o in corso (si riguardano, e servono i link agli episodi), tranne le nascoste
-    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || (i.kind === 'series' && i.status !== 'hidden')) && !i.ext?.toSort && !i.ext?.motnId && i.ext?.motnTried !== now)
+    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || (i.kind === 'series' && i.status !== 'hidden')) && !i.ext?.toSort && !i.ext?.motnId && i.ext?.motnTried !== now && needsLink(i, mine))
     .sort((a, b) => Number(b.status !== 'done') - Number(a.status !== 'done') || (a.ext?.motnTried ?? '').localeCompare(b.ext?.motnTried ?? '')) // a turno: prima quelli provati da più tempo
     .slice(0, max)
   const patch = {}
@@ -78,7 +80,7 @@ export async function watchChanges(key, mine, since, maxPages = 2) {
 export async function watchCheck(key, items, mine, max = 20, touched = new Set()) {
   const now = today(), month = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
   const todo = Object.values(items)
-    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status === 'done' && i.ep?.total && i.ep.seen < i.ep.total)) && i.watch?.at !== now && (touched.has(String(i.ext.motnId)) || !i.watch?.at || i.watch.at < month))
+    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status === 'done' && i.ep?.total && i.ep.seen < i.ep.total)) && i.watch?.at !== now && (touched.has(String(i.ext.motnId)) || (i.ext?.tmdbWatchAt ? needsLink(i, mine) : !i.watch?.at || i.watch.at < month)))
     .sort((a, b) => Number(touched.has(String(b.ext.motnId))) - Number(touched.has(String(a.ext.motnId))) || (a.watch?.at ?? '').localeCompare(b.watch?.at ?? ''))
     .slice(0, max)
   const patch = {}, alerts = []
