@@ -564,3 +564,4 @@ body.gaming{overflow:hidden}
 .epimg{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:var(--bg3);display:block}
 .ep.on .epimg{opacity:.55}
 .ept{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ep .ept{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
