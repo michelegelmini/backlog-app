@@ -58,7 +58,7 @@ export function UpNext({ items, sec, mine, open, save }: { items: Record<string,
         <section>
           <h2>Up next</h2>
           {watchNext.length ? <SortList list={watchNext} mine={mine} open={open} reorder={reorder} /> : <p className="muted small">Nothing from your wishlist is streaming in Italy right now.</p>}
-          {watchNext.length > 1 && <p className="muted small">Drag ≡ to change the order. Bright icon = on your subscriptions, faded = only on a service you don't have.</p>}
+          {watchNext.length > 1 && <p className="muted small">Drag ≡ to change the order. Bright ▶ = on your subscriptions, faded = only on a service you don't have.</p>}
         </section>
       ) : <section>
         <h2>Up next</h2>

@@ -8,9 +8,8 @@ export const metaOf = (i: Item) => [i.year, i.kind === 'series' ? 'Series' : 'Fi
 
 /** Pulsante play: colorato col servizio se è tra i miei abbonamenti (o gratis); spento, col colore del servizio sbiadito,
  *  se è in streaming solo su un servizio che non ho; grigio se non è in streaming in Italia */
-// icona del servizio disegnata con le lettere (niente loghi scaricati: sono marchi), nei colori del servizio
-const GLYPH: Record<string, string> = { netflix: 'N', disney: 'D+', prime: 'prime', paramount: 'P+', now: 'NOW', apple: 'tv', mubi: 'M' }
-const glyph = (service: string) => <span className="glyph">{GLYPH[service] ?? '▶'}</span>
+// play nei colori del servizio (Michele: niente icone finte; i loghi veri sono marchi)
+const glyph = (_service: string) => <span className="glyph">▶</span>
 
 export function PlayBtn({ i, mine, big }: { i: Item; mine: string[]; big?: boolean }) {
   const all = streamable(i.watch?.opts, mine)
@@ -18,7 +17,7 @@ export function PlayBtn({ i, mine, big }: { i: Item; mine: string[]; big?: boole
   const cls = big ? 'play big' : 'play'
   if (ok) return <a className={`${cls} svc-${ok.service}`} href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${ok.name}`} title={`Watch on ${ok.name}`}>{big ? <>▶<span> Watch on {ok.name}</span></> : glyph(ok.service)}</a>
   const other = all[0]
-  if (other) return <span className={`${cls} off svc-${other.service}`} aria-disabled="true" title={`Only on ${other.name}, not in your subscriptions`}>{big ? <>▶<span className="lbl"> Only on {other.name}</span></> : glyph(other.service)}</span>
+  if (other) return <span className={`${cls} off svc-${other.service}`} aria-disabled="true" title={`Only on ${other.name}, not in your subscriptions`}>{big ? <>▶<span className="lbl"> Only on {other.name}</span></> : <>{glyph(other.service)}<span className="lbl">{other.name}</span></>}</span>
   return <span className={`${cls} off none`} aria-disabled="true" title="Not streaming in Italy">▶{big ? <span className="lbl"> Not streaming in Italy</span> : null}</span>
 }
 

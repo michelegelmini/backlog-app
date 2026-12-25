@@ -291,3 +291,12 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .play.svc-now .glyph{font-size:10px;letter-spacing:0}
 .play.svc-apple .glyph{font-size:12px}
 .play.svc-disney .glyph{font-size:13px}
+/* 25/12 sera: di nuovo ▶, riconoscibile dai colori del servizio */
+.play:not(.big){width:40px;border-radius:999px}
+.glyph{font-size:13px;font-weight:700;letter-spacing:0}
+.play.svc-netflix{background:#000}.play.svc-netflix .glyph{color:#e50914;font-size:13px}
+.play.svc-prime{background:#232f3e}.play.svc-prime .glyph{color:#ff9900;font-size:13px;font-weight:700}
+.play.svc-now .glyph,.play.svc-apple .glyph,.play.svc-disney .glyph{font-size:13px}
+.play.big.svc-netflix{color:#fff}.play.big.svc-netflix::first-letter{color:#e50914}
+.play.big.svc-prime{color:#fff}
+.play.off:not(.big){width:auto;padding:0 10px}
