@@ -89,3 +89,5 @@
 - (25/12) Ogni ▶ che porta a una piattaforma (scheda, Up next, Discover) usa i colori del servizio.
 - (25/12) Discover (film, serie, giochi) è un minigioco a tutto schermo che si apre con Play: titolo grande in alto, copertina che dopo 3 s diventa il trailer muto in loop (video Steam o YouTube), info sul gradiente nero, ✕ / ? / ♥ in basso. Lo swipe vale solo dentro il gioco; fuori cambia scheda. 🔊 Trailer apre il trailer con l'audio.
 - (25/12) Minigioco: quando parte il trailer il video si vede intero in 16:9 in alto e la descrizione completa sotto. Audio del trailer acceso di serie nell'app (🔊/🔇 in alto, ricordato); nel browser parte muto perché l'audio automatico è bloccato.
+- (25/12) Steam Deck: verdetto di Valve (Verified/Playable/Unsupported) e tutte le note dei test, perché l'icona da sola inganna. Fonte: ajaxgetdeckappcompatibilityreport dello Store, ogni gioco Steam ricontrollato ogni 30 giorni (40 per chiamata, 3 giri a notte). Si vede nella scheda, nel minigioco, sulle copertine dei giochi (simbolo) e c'è l'ordine "Steam Deck" in Library.
+- (25/12) Minigioco: il pulsante del trailer è rosso con ▶ bianco, al centro.

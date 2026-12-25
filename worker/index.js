@@ -216,6 +216,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/sagas' && request.method === 'POST') return Response.json(await s.sagas(body.rules))
     if (pathname === '/api/watch/info' && request.method === 'POST') return Response.json(await s.watchInfo(Math.min(40, Number(body.max) || 15)))
     if (pathname === '/api/prices' && request.method === 'POST') return Response.json(await s.prices(Math.min(600, Number(body.max) || 300)))
+    if (pathname === '/api/deck' && request.method === 'POST') return Response.json(await s.deck(Math.min(45, Number(body.max) || 40)))
     if (pathname === '/api/runtimes' && request.method === 'POST') return Response.json(await s.runtimes(Math.min(60, Number(body.max) || 25)))
     if (pathname === '/api/covers' && request.method === 'POST') return Response.json(await s.covers(10, !!body.force))
     if (pathname === '/api/watch/auto' && request.method === 'POST') return Response.json(await s.watchAuto(10))
@@ -257,6 +258,8 @@ async function nightly(s, guest) {
     try { await s.covers(10) } catch (e) { console.log('covers:', e.message) }
     try { await s.watchInfo(3) } catch (e) { console.log('watch info:', e.message) }
     try { await s.runtimes(25) } catch (e) { console.log('runtimes:', e.message) }
+    // Steam Deck: 40 giochi per chiamata, fino a 3 giri a notte (poi ogni gioco si ricontrolla dopo 30 giorni)
+    for (let k = 0; k < 3; k++) { try { if (!(await s.deck(40)).left) break } catch (e) { console.log('deck:', e.message); break } }
     try { await s.prices(120) } catch (e) { console.log('prices:', e.message) }
     await s.snapshot()
   }

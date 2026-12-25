@@ -1,5 +1,6 @@
 // Stato di Backlog in un Durable Object con SQLite: un solo oggetto ("michele").
 // Chiavi: i:<id> = un titolo, st = impostazioni, snap:<AAAA-MM-GG> = istantanea delle ore, sec:* = credenziali (mai restituite all'app).
+import { fillDeck } from './deck.js'
 import { fillPrices } from './prices.js'
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
@@ -166,6 +167,14 @@ export class BacklogState extends DurableObject {
     const token = await this.secret('tmdb')
     if (!token) throw new Error('Suggestions: paste the TMDB token in Settings')
     return suggest(token, await this.items())
+  }
+
+  async deck(max) {
+    const { patch, left } = await fillDeck(await this.items(), max)
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    return { done: Object.keys(patch).length, left }
   }
 
   async runtimes(max) {

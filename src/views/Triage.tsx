@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { horrorRisk, multiOnly, today, untriaged } from '../engine/merge'
 import type { Item, Status } from '../engine/types'
-import { hours, Sheet, SymBar, where } from '../ui'
+import { DeckInfo, hours, Sheet, SymBar, where } from '../ui'
 import { GameStart, SwipeGame, type GameCard } from './SwipeGame'
 
 type Order = 'never' | 'played'
@@ -32,6 +32,7 @@ export function Triage({ items, save, onClose, inline }: { items: Record<string,
     return <>
       {h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p>}
       {multiOnly(cur) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
+      <DeckInfo i={cur} />
       {cur.reviews && <p className="gmeta"><b>{cur.reviews.desc || `${cur.reviews.pct}% positive`}</b> · {cur.reviews.pct}% of {cur.reviews.n >= 1000 ? Math.round(cur.reviews.n / 1000) + 'k' : cur.reviews.n} reviews</p>}
     </>
   })()

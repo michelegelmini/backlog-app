@@ -220,3 +220,19 @@ export const Icon = {
   close: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>,
   search: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>,
 }
+
+// Steam Deck: verdetto di Valve con i colori di Steam e, nella versione completa, tutte le note dei test
+const DECK: [string, string][] = [['Unknown', '?'], ['Unsupported', '⊘'], ['Playable', 'i'], ['Verified', '✓']]
+const NOTE: Record<number, string> = { 4: '✓', 3: '!', 2: 'i', 1: '✕' }
+export const deckLabel = (i: Item) => (i.deck ? DECK[i.deck.cat]?.[0] ?? 'Unknown' : '')
+export function DeckInfo({ i, full = true }: { i: Item; full?: boolean }) {
+  if (i.kind !== 'game' || !i.deck) return null
+  const [label, sym] = DECK[i.deck.cat] ?? DECK[0]
+  const notes = [...i.deck.notes].sort((a, b) => a.k - b.k) // prima i problemi, poi gli avvisi, poi ciò che va bene
+  return (
+    <div className={`deck d${i.deck.cat}`}>
+      <span className="dhead"><span className="dsym">{sym}</span><b>Steam Deck {label}</b></span>
+      {full && notes.length > 0 && <ul className="dnotes">{notes.map((n, k) => <li key={k} className={`n${n.k}`}><span>{NOTE[n.k] ?? '·'}</span>{n.t}</li>)}</ul>}
+    </div>
+  )
+}

@@ -504,3 +504,20 @@ body.gaming{overflow:hidden}
 @media (min-aspect-ratio:1/1){.game.moving .gmedia{width:auto;height:58%;margin-left:auto;margin-right:auto}}
 /* finestra larga (Mac): video più basso, testo più largo, pulsanti sempre visibili */
 @media (min-aspect-ratio:1/1){.game.moving .gmedia{height:46%}.game .ginfo{max-width:900px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}.game.moving .gabout{max-height:7.2em;overflow-y:auto}}
+/* pulsante trailer del minigioco: rosso con ▶ bianco, al centro */
+.gacts{justify-content:center}
+.game .gtr{display:grid;place-items:center;width:64px;padding:0;border:0;border-radius:12px;background:#ff0033;color:#fff;box-shadow:0 2px 10px #0006}
+.game .gtr span{font-size:18px;margin-left:3px;line-height:1}
+/* Steam Deck (colori di Steam: verde Verified, giallo Playable, grigio Unsupported) */
+.deck{display:flex;flex-direction:column;gap:4px;align-self:stretch;text-align:left;font-size:13px}
+.dhead{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:3px 9px 3px 4px;border-radius:6px;background:#23262e;color:#fff}
+.dsym{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:900;color:#23262e;background:#9aa0a6}
+.deck.d3 .dsym{background:#59bf40}.deck.d2 .dsym{background:#ffc82c}.deck.d1 .dsym{background:#c4c4c4}
+.dnotes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.dnotes li{display:flex;gap:7px;align-items:flex-start;line-height:1.3;color:var(--ink2)}
+.dnotes li span{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:1px;border-radius:50%;font-size:10px;font-weight:900;color:#fff;background:#8e8e93}
+.dnotes li.n4 span{background:#59bf40}.dnotes li.n3 span{background:#e0a100}.dnotes li.n1 span{background:#e0262b}
+.game .dnotes li{color:#fffc}
+.tdeck{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:#23262e;font-size:12px;font-weight:900;pointer-events:none;box-shadow:0 1px 4px #0006}
+.tdeck.d3{color:#59bf40}.tdeck.d2{color:#ffc82c}.tdeck.d1{color:#c4c4c4}
+.tdeck.shift{left:32px}

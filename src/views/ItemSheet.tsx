@@ -8,7 +8,7 @@ import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/ty
 import { isMine, streamable } from '../engine/watch'
 import { isSeen, seasonSeen, setSeason, toggleEp } from '../engine/series'
 import { call, isDemo } from '../store'
-import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where } from '../ui'
+import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where, DeckInfo } from '../ui'
 import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
@@ -58,6 +58,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
         {!isGame && <Warn i={i} />}
         {isGame && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
         {isGame && multiOnly(i) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
+        {isGame && <DeckInfo i={i} />}
         {isGame && i.reviews && <span className="muted small"><b>{i.reviews.desc || `${i.reviews.pct}% positive`}</b> · {i.reviews.pct}% of {i.reviews.n >= 1000 ? Math.round(i.reviews.n / 1000) + 'k' : i.reviews.n} reviews</span>}
         {(i.status === 'done' || i.status === 'playing') && i.service && <span className="muted small">Watched on {i.service}{i.finishedAt ? ` · ${i.finishedAt}` : ''}</span>}
         {i.kind === 'series' && i.ep && <span className="muted small">{i.ep.seen}{i.ep.total ? `/${i.ep.total}` : ''} episodes seen</span>}

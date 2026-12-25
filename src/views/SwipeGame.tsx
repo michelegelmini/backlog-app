@@ -105,7 +105,7 @@ export function SwipeGame({ card, count, left, right, mid, others, onClose, done
               {card.item.about && <p className={`gabout${more || moving ? '' : ' clamp'}`} onClick={() => setMore(!more)}>{card.item.about}</p>}
               <div className="gacts">
                 {card.play}
-                <button className="gtr" onClick={() => openTrailer(card.tq)}>🔊 Trailer</button>
+                <button className="gtr" onClick={() => openTrailer(card.tq)} aria-label="Watch the trailer with sound" title="Trailer"><span>▶</span></button>
               </div>
               {others}
             </div>
