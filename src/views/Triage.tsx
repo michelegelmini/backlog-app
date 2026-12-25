@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { horrorRisk, multiOnly, today, untriaged } from '../engine/merge'
 import type { Item, Status } from '../engine/types'
-import { Cover, hours, Sheet, Trailer, where } from '../ui'
+import { About, Cover, hours, Sheet, Trailer, where } from '../ui'
 
 type Order = 'never' | 'played'
 
@@ -58,15 +58,19 @@ export function Triage({ items, save, onClose, inline }: { items: Record<string,
             style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 25}deg)` : undefined, transition: dx ? 'none' : 'transform .2s' }}>
             {dx > 30 && <span className="stamp yes">WANT TO PLAY</span>}
             {dx < -30 && <span className="stamp no">NOT INTERESTED</span>}
-            <Cover i={cur} size="l" />
-            <h3>{cur.title}</h3>
-            <p className="muted">{where(cur)} · {cur.minutes ? hours(cur.minutes) + ' played' : 'never opened'}{cur.lastPlayed ? ` · last ${cur.lastPlayed.slice(0, 7)}` : ''}</p>
+            <div className="thead">
+              <Cover i={cur} size="l" />
+              <div>
+                <h3>{cur.title}</h3>
+                <p className="muted small">{where(cur)} · {cur.minutes ? hours(cur.minutes) + ' played' : 'never opened'}{cur.lastPlayed ? ` · last ${cur.lastPlayed.slice(0, 7)}` : ''}</p>
+                {cur.reviews && <p className="score-line"><b>{cur.reviews.desc || `${cur.reviews.pct}% positive`}</b> <span className="muted small">{cur.reviews.src} · {cur.reviews.pct}% of {cur.reviews.n >= 1000 ? Math.round(cur.reviews.n / 1000) + 'k' : cur.reviews.n} reviews</span></p>}
+              </div>
+            </div>
             {(() => { const h = horrorRisk(cur); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
             {multiOnly(cur) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
-            {cur.reviews && <p className="score-line"><b>{cur.reviews.desc || `${cur.reviews.pct}% positive`}</b> <span className="muted small">{cur.reviews.src} · {cur.reviews.pct}% of {cur.reviews.n >= 1000 ? Math.round(cur.reviews.n / 1000) + 'k' : cur.reviews.n} reviews</span></p>}
             {cur.genres?.length ? <div className="gchips">{cur.genres.map((g) => <span key={g} className="gchip">{g}</span>)}</div> : null}
-            {cur.about ? <p className="about">{cur.about}</p> : <p className="muted small">No description yet: it arrives tonight, or press Fill in genres and descriptions in Settings.</p>}
             <Trailer i={cur} />
+            {cur.about ? <About text={cur.about} /> : <p className="muted small">No description yet: it arrives tonight, or press Fill in genres and descriptions in Settings.</p>}
           </div>
           <div className="others" role="group" aria-label="Other choices">
             <button className="chip" onClick={() => decide('backlog', { queue: queueMax + 1 })}>Up next</button>

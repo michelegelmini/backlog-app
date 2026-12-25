@@ -76,6 +76,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
 // trailer: il video di Steam se c'è, altrimenti la ricerca su YouTube (giochi e film)
 export const ytTrailer = (i: Item) => `https://www.youtube.com/results?search_query=${encodeURIComponent([i.title, i.year, i.kind === 'game' ? 'game' : '', 'trailer'].filter(Boolean).join(' '))}`
+// descrizione corta (4 righe), si apre toccandola
+export function About({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [text])
+  return <p className={open ? 'about' : 'about clamp'} onClick={() => setOpen(!open)}>{text}</p>
+}
+
 export function Trailer({ i }: { i: Item }) {
   const [play, setPlay] = useState(false)
   useEffect(() => setPlay(false), [i.id])

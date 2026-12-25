@@ -295,9 +295,26 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .play:not(.big){width:40px;border-radius:999px}
 .glyph{font-size:13px;font-weight:700;letter-spacing:0}
 .play.svc-netflix{background:#000}.play.svc-netflix .glyph{color:#e50914;font-size:13px}
-.play.svc-prime{background:#232f3e}.play.svc-prime .glyph{color:#ff9900;font-size:13px;font-weight:700}
+.play.svc-prime{background:#0f171e}.play.svc-prime .glyph{color:#00a8e1;font-size:13px;font-weight:700}
 .play.svc-now .glyph,.play.svc-apple .glyph,.play.svc-disney .glyph{font-size:13px}
 .play.big.svc-netflix{color:#fff}.play.big.svc-netflix::first-letter{color:#e50914}
 .play.big.svc-prime{color:#fff}
 .play.off:not(.big){width:auto;padding:0 10px}
 .facts.center{align-items:center;margin:4px 0}.facts.center .play,.facts.center .mini{height:30px;margin:0;line-height:1;box-sizing:border-box}.facts.center .play:not(.off){width:48px}
+
+/* ritocchi 25/12: linguette che non escono dai bordi, card Discover compatte */
+.seg.subs button{flex:1 1 auto;min-width:0;padding:0 6px}
+.seg.subs .c{margin-left:4px;padding:0 4px;min-width:16px;height:16px;line-height:16px;font-size:10.5px}
+.thead{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;width:100%;text-align:left}
+.thead .cov.l{width:104px!important;margin:0}
+.thead h3{margin:0;font-size:20px;line-height:1.2}
+.thead .meta{margin:0}
+.thead .facts.center,.thead .gchips{justify-content:flex-start}
+.thead .score-line{font-size:14px}
+.thead .score-line span{display:block}
+.thead p{margin:0}
+.thead .warn{text-align:left}
+.tcard .trailer{width:100%}
+.tcard .trailer .btns{justify-content:center}
+.tcard .about{margin:2px 0 0}
+.tcard .trailer a{text-decoration:none}

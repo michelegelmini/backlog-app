@@ -5,7 +5,7 @@ import { today } from '../engine/merge'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
-import { Cover, safe, Seg, ytTrailer } from '../ui'
+import { About, Cover, safe, Seg, ytTrailer } from '../ui'
 import { metaOf, PlayBtn, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
@@ -80,12 +80,16 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
           <div key={cur.id} className="tcard" {...sw.bind} style={style}>
             {sw.dx > 30 && <span className="stamp yes">WISHLIST</span>}
             {sw.dx < -30 && <span className="stamp no">NOT FOR ME</span>}
-            <Cover i={cur} size="l" />
-            <span className="meta muted small">{metaOf(cur)}</span>
-            <h3>{cur.title}</h3>
-            <Warn i={cur} />
-            <Play i={cur} mine={mine} />
-            {cur.about && <p className="about">{cur.about}</p>}
+            <div className="thead">
+              <Cover i={cur} size="l" />
+              <div>
+                <span className="meta muted small">{metaOf(cur)}</span>
+                <h3>{cur.title}</h3>
+                <Warn i={cur} />
+                <Play i={cur} mine={mine} />
+              </div>
+            </div>
+            {cur.about && <About text={cur.about} />}
           </div>
           <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => decide('done')}>Already seen</button></div>
           <div className="big3 two">
@@ -100,12 +104,16 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
           <div key={cur.id} className="tcard" {...sw.bind} style={style}>
             {sw.dx > 30 && <span className="stamp yes">SOON</span>}
             {sw.dx < -30 && <span className="stamp no">LATER</span>}
-            <Cover i={cur} size="l" />
-            <span className="meta muted small">{metaOf(cur)}</span>
-            <h3>{cur.title}</h3>
-            <Warn i={cur} />
-            <Play i={cur} mine={mine} />
-            {cur.about && <p className="about">{cur.about}</p>}
+            <div className="thead">
+              <Cover i={cur} size="l" />
+              <div>
+                <span className="meta muted small">{metaOf(cur)}</span>
+                <h3>{cur.title}</h3>
+                <Warn i={cur} />
+                <Play i={cur} mine={mine} />
+              </div>
+            </div>
+            {cur.about && <About text={cur.about} />}
           </div>
           <div className="big3 two">
             <button className="b3 no" onClick={later}><span>↓</span>Later</button>
@@ -119,12 +127,16 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
           <div key={sg.tmdbId} className="tcard" {...sw.bind} style={style}>
             {sw.dx > 30 && <span className="stamp yes">WISHLIST</span>}
             {sw.dx < -30 && <span className="stamp no">NOT FOR ME</span>}
-            <Cover i={{ id: 'x', kind: sg.kind, title: sg.title, cover: sg.cover, status: 'backlog', addedAt: '', t: 0 }} size="l" />
-            <span className="meta muted small">{[sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
-            <h3>{sg.title}</h3>
-            {sg.because.length > 0 && <p className="because">Because you liked {sg.because.join(' and ')}</p>}
-            <div className="facts center"><a className="mini" href={ytTrailer({ id: 'x', kind: sg.kind, title: sg.title, year: sg.year, status: 'backlog', addedAt: '', t: 0 })} target="_blank" rel="noopener noreferrer">Trailer</a></div>
-            {sg.about && <p className="about">{sg.about}</p>}
+            <div className="thead">
+              <Cover i={{ id: 'x', kind: sg.kind, title: sg.title, cover: sg.cover, status: 'backlog', addedAt: '', t: 0 }} size="l" />
+              <div>
+                <span className="meta muted small">{[sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
+                <h3>{sg.title}</h3>
+                {sg.because.length > 0 && <p className="because">Because you liked {sg.because.join(' and ')}</p>}
+                <div className="facts center"><a className="mini" href={ytTrailer({ id: 'x', kind: sg.kind, title: sg.title, year: sg.year, status: 'backlog', addedAt: '', t: 0 })} target="_blank" rel="noopener noreferrer">Trailer</a></div>
+              </div>
+            </div>
+            {sg.about && <About text={sg.about} />}
           </div>
           <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => addS('done')}>Already seen</button></div>
           <div className="big3 two">
