@@ -11,9 +11,9 @@ const s = (title: string, year: number): SagaEntry => ({ title, year, kind: 'ser
 
 export const SAGAS: Saga[] = [
   { id: 'mcu', name: 'Marvel (MCU, X-Men)', entries: [
-    f('X-Men', 2000), f('X2', 2003), f('X-Men: The Last Stand', 2006), f('Iron Man', 2008), f('The Incredible Hulk', 2008), f('X-Men Origins: Wolverine', 2009),
-    f('Iron Man 2', 2010), f('Thor', 2011), f('X-Men: First Class', 2011), f('Captain America: The First Avenger', 2011), f('The Avengers', 2012), f('Iron Man 3', 2013),
-    f('The Wolverine', 2013), f('Thor: The Dark World', 2013), f('Captain America: The Winter Soldier', 2014), f('X-Men: Days of Future Past', 2014), f('Guardians of the Galaxy', 2014),
+    f('X-Men', 2000), f('Spider-Man', 2002), f('X2', 2003), f('Spider-Man 2', 2004), f('X-Men: The Last Stand', 2006), f('Spider-Man 3', 2007), f('Iron Man', 2008), f('The Incredible Hulk', 2008), f('X-Men Origins: Wolverine', 2009),
+    f('Iron Man 2', 2010), f('Thor', 2011), f('X-Men: First Class', 2011), f('Captain America: The First Avenger', 2011), f('The Avengers', 2012), f('The Amazing Spider-Man', 2012), f('Iron Man 3', 2013),
+    f('The Wolverine', 2013), f('Thor: The Dark World', 2013), f('Captain America: The Winter Soldier', 2014), f('The Amazing Spider-Man 2', 2014), f('X-Men: Days of Future Past', 2014), f('Guardians of the Galaxy', 2014),
     f('Avengers: Age of Ultron', 2015), f('Ant-Man', 2015), f('Deadpool', 2016), f('Captain America: Civil War', 2016), f('X-Men: Apocalypse', 2016), f('Doctor Strange', 2016),
     f('Logan', 2017), f('Guardians of the Galaxy Vol. 2', 2017), f('Spider-Man: Homecoming', 2017), f('Thor: Ragnarok', 2017), f('Black Panther', 2018), f('Avengers: Infinity War', 2018),
     f('Deadpool 2', 2018), f('Ant-Man and the Wasp', 2018), f('Captain Marvel', 2019), f('Avengers: Endgame', 2019), f('Dark Phoenix', 2019), f('Spider-Man: Far From Home', 2019),
@@ -68,6 +68,15 @@ export const SAGAS: Saga[] = [
   { id: 'dune', name: 'Dune', entries: [f('Dune', 2021), f('Dune: Part Two', 2024)] },
   { id: 'rocky', name: 'Rocky and Creed', entries: [
     f('Rocky', 1976), f('Rocky II', 1979), f('Rocky III', 1982), f('Rocky IV', 1985), f('Rocky V', 1990), f('Rocky Balboa', 2006), f('Creed', 2015), f('Creed II', 2018), f('Creed III', 2023),
+  ] },
+  { id: 'jurassic', name: 'Jurassic Park', entries: [
+    f('Jurassic Park', 1993), f('The Lost World: Jurassic Park', 1997), f('Jurassic Park III', 2001), f('Jurassic World', 2015), f('Jurassic World: Fallen Kingdom', 2018),
+    f('Jurassic World Dominion', 2022), f('Jurassic World Rebirth', 2025),
+  ] },
+  { id: 'mi', name: 'Mission: Impossible', entries: [
+    f('Mission: Impossible', 1996), f('Mission: Impossible 2', 2000), f('Mission: Impossible III', 2006), f('Mission: Impossible – Ghost Protocol', 2011),
+    f('Mission: Impossible – Rogue Nation', 2015), f('Mission: Impossible – Fallout', 2018), f('Mission: Impossible – Dead Reckoning Part One', 2023),
+    f('Mission: Impossible – The Final Reckoning', 2025),
   ] },
   { id: 'godfather', name: 'The Godfather', entries: [f('The Godfather', 1972), f('The Godfather Part II', 1974), f('The Godfather Part III', 1990)] },
 ]
