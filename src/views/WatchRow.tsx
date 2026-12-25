@@ -18,6 +18,7 @@ export function PlayBtn({ i, mine, big }: { i: Item; mine: string[]; big?: boole
   if (ok) return <a className={`${cls} svc-${ok.service}`} href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${i.title} on ${ok.name}`} title={`Watch on ${ok.name}`}>{big ? <>▶<span> Watch on {ok.name}</span></> : glyph(ok.service)}</a>
   const other = all[0]
   if (other) return <span className={`${cls} off svc-${other.service}`} aria-disabled="true" title={`Only on ${other.name}, not in your subscriptions`}>{big ? <>▶<span className="lbl"> Only on {other.name}</span></> : <>{glyph(other.service)}<span className="lbl">{other.name}</span></>}</span>
+  if (!i.watch) return <span className={`${cls} off none`} aria-disabled="true" title="Not checked yet: the streaming check runs a few titles a day, to stay within the free limit">⏳{big ? <span className="lbl"> Checking soon</span> : null}</span>
   return <span className={`${cls} off none`} aria-disabled="true" title="Not streaming in Italy">▶{big ? <span className="lbl"> Not streaming in Italy</span> : null}</span>
 }
 

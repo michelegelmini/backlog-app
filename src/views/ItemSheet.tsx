@@ -196,6 +196,7 @@ function PlayAct({ i, mine }: { i: Item; mine: string[] }) {
   const ok = all.find((o) => o.type === 'free' || mine.includes(o.service))
   if (ok) return <a className="act" href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch on ${ok.name}`}><span className={`ic play svc-${ok.service}`}><span className="glyph">▶</span></span>{ok.name}</a>
   const other = all[0]
+  if (!i.watch) return <span className="act off" aria-disabled="true" title="Not checked yet: the streaming check runs a few titles a day"><span className="ic play off none"><span className="glyph">⏳</span></span>Checking soon</span>
   return <span className="act off" aria-disabled="true"><span className={`ic play off ${other ? 'svc-' + other.service : 'none'}`}><span className="glyph">▶</span></span>{other ? other.name : 'Not streaming'}</span>
 }
 
@@ -226,7 +227,7 @@ const SV = {
 
 type Ep = { s: number; e: number; name: string; date: string }
 type EpLink = { service: string; name: string; type: string; link: string }
-const epCache = new Map<string, { list: Ep[]; links: Record<string, EpLink[]> }>()
+const epCache = new Map<string, { list: Ep[]; links: Record<string, EpLink[]>; wait?: boolean }>()
 
 // episodi della serie: stagioni con la barra, toccando una stagione si apre l'elenco (visto sì/no, link diretto se c'è)
 function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; mine: string[] }) {
@@ -235,7 +236,7 @@ function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; 
   const [err, setErr] = useState('')
   const load = () => {
     if (data || isDemo()) return
-    call<{ list: Ep[]; links: Record<string, EpLink[]> }>('/api/series/episodes?id=' + encodeURIComponent(i.id))
+    call<{ list: Ep[]; links: Record<string, EpLink[]>; wait?: boolean }>('/api/series/episodes?id=' + encodeURIComponent(i.id))
       .then((r) => { epCache.set(i.id, r); setData(r) }).catch((e) => setErr((e as Error).message))
   }
   const seasons = i.seasons ?? []
@@ -266,10 +267,12 @@ function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; 
                         <div key={x.e} className={`ep ${done ? 'on' : ''}`}>
                           <button className="epck" aria-pressed={done} aria-label={`Episode ${x.e} ${done ? 'watched' : 'not watched'}`} onClick={() => set(toggleEp(i, sn, x.e))}>{done ? '✓' : ''}</button>
                           <span className="ept"><b>E{x.e}</b> {x.name}<span className="muted small">{x.date ? ` · ${x.date}` : ''}</span></span>
+                          {!best && data?.wait && <span className="hglass" title="Direct link paused: the daily limit of the streaming service is used up. It unlocks by itself in the next days.">⏳</span>}
                           {best && <a className={`play svc-${best.service}${mine.includes(best.service) || best.type === 'free' ? '' : ' off'}`} href={best.link} target="_blank" rel="noopener noreferrer" aria-label={`Watch episode ${x.e} on ${best.name}`}><span className="glyph">▶</span></a>}
                         </div>
                       )
                     })}
+                    {data?.wait && <p className="muted small">⏳ Direct links to the episodes are paused by the streaming service's daily limit. They unlock by themselves in the next days.</p>}
                     {!data && !err && !isDemo() && <p className="muted small">Loading the episodes…</p>}
                     {err && <p className="err">{err}</p>}
                   </div>

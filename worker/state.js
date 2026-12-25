@@ -265,7 +265,8 @@ export class BacklogState extends DurableObject {
       try { c.links = await episodeLinks(key, i.ext.motnId); c.linksAt = today(); await this.motnUse(1, false) } catch (e) { console.log('episode links', e.message) }
     }
     await this.ctx.storage.put('eps:' + id, c)
-    return { list: c.list, links: c.links ?? {}, linksAt: c.linksAt }
+    // wait: i link diretti ci sarebbero ma oggi le richieste a Streaming Availability sono finite (clessidra nell'app)
+    return { list: c.list, links: c.links ?? {}, linksAt: c.linksAt, wait: !!(key && i.ext?.motnId && !c.linksAt) }
   }
 
   // serie TV (TVmaze, gratis): episodi e avvisi per quelli nuovi
