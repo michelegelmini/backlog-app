@@ -30,3 +30,12 @@ describe('solo abbonamento', () => {
     expect(onMyServices([{ service: 'prime', name: 'Prime Video', type: 'subscription', link: 'https://x' }], ['prime'])).toHaveLength(1)
   })
 })
+
+import { tvLink } from './watch'
+describe('Apple TV', () => {
+  it('link diretto del servizio, Netflix ripulito, mai la pagina TMDB', () => {
+    expect(tvLink([{ service: 'netflix', name: 'Netflix', type: 'subscription', link: 'https://www.netflix.com/it/title/80100172?source=35' }], ['netflix'])?.url).toBe('https://www.netflix.com/title/80100172')
+    expect(tvLink([{ service: 'disney', name: 'Disney+', type: 'subscription', link: 'https://www.themoviedb.org/movie/1/watch' }], ['disney'])).toBeNull()
+    expect(tvLink([{ service: 'prime', name: 'Prime Video', type: 'addon', link: 'https://www.primevideo.com/detail/X' }], ['prime'])).toBeNull()
+  })
+})

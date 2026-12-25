@@ -92,6 +92,32 @@ extension WebModel: WKScriptMessageHandlerWithReply {
                 let id = Push.shared.pendingItem
                 Push.shared.pendingItem = nil
                 return (id ?? NSNull(), nil)
+            // Apple TV: le credenziali restano nel Portachiavi, all'app web vanno solo nomi
+            case "atvList":
+                return (AppleTVs.shared.devices().map { ["name": $0.name, "label": $0.label] }, nil)
+            case "atvDiscover":
+                let paired = Set(AppleTVs.shared.devices().map(\.name))
+                return (await AppleTVs.shared.discover().map { ["name": $0.name, "model": $0.model, "paired": paired.contains($0.name)] as [String: Any] }, nil)
+            case "atvPairBegin":
+                guard let name = body["name"] as? String else { return (nil, "Invalid request") }
+                try await AppleTVs.shared.pairBegin(name: name)
+                return (true, nil)
+            case "atvPairFinish":
+                guard let pin = body["pin"] as? String else { return (nil, "Invalid request") }
+                try await AppleTVs.shared.pairFinish(pin: pin, label: body["label"] as? String ?? "")
+                return (true, nil)
+            case "atvRemove":
+                guard let name = body["name"] as? String else { return (nil, "Invalid request") }
+                AppleTVs.shared.remove(name: name)
+                return (true, nil)
+            case "atvRename":
+                guard let name = body["name"] as? String, let label = body["label"] as? String else { return (nil, "Invalid request") }
+                AppleTVs.shared.rename(name: name, label: label)
+                return (true, nil)
+            case "atvPlay":
+                guard let name = body["name"] as? String, let url = body["url"] as? String, url.hasPrefix("https://") || url.contains("://") else { return (nil, "Invalid request") }
+                try await AppleTVs.shared.play(name: name, url: url)
+                return (true, nil)
             default:
                 return (nil, "Unknown request")
             }

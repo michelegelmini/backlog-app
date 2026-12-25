@@ -11,6 +11,7 @@ import { call, isDemo } from '../store'
 import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where, DeckInfo } from '../ui'
 import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
+import { TvAct } from './AppleTV'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
 
@@ -67,6 +68,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
       {/* pulsanti tutti uguali: cerchio + nome sotto */}
       <div className="acts">
         {!isGame && <PlayAct i={i} mine={mine} />}
+        {!isGame && <TvAct i={i} mine={mine} />}
         {isGame && safe(i.trailer)
           ? <button className="act" onClick={() => setVid(!vid)}><span className="ic">{SV.film}</span>Trailer</button>
           : <button className="act" onClick={() => openTrailer({ ...i, tmdbId: i.ext?.tmdbId })}><span className="ic">{SV.film}</span>Trailer</button>}

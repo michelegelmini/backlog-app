@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { State } from '../store'
 import { isNative, nativePushEnable, nativeSaveFile } from '../native'
+import { AppleTVSettings } from './AppleTV'
 import { call, linkDevice, server, syncKey, unlinkDevice } from '../store'
 import { applyFile, parseFile } from '../engine/fileimport'
 import type { Item } from '../engine/types'
@@ -191,6 +192,8 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
         </div>
         {msg.tmdb && <p className="small">{msg.tmdb}</p>}
       </section>
+
+      <AppleTVSettings />
 
       <section className="card">
         <h2>Notifications</h2>

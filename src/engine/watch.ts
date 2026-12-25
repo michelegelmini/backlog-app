@@ -109,3 +109,14 @@ export function mergeTmdb(old: WatchOpt[] = [], prov: { flatrate?: TmdbProv[]; f
 }
 /** Il link è solo la pagina del titolo (manca quello diretto) */
 export const pageOnly = (o: WatchOpt) => o.link.includes('themoviedb.org')
+
+/** Link da mandare all'Apple TV (Play on Apple TV): il collegamento diretto del primo servizio guardabile con gli abbonamenti.
+ *  L'Apple TV apre i link https dei servizi nella loro app; si toglie solo ciò che non serve (lingua, parametri). */
+export function tvLink(opts: WatchOpt[] = [], mine: string[] = []): { name: string; service: string; url: string } | null {
+  const o = onMyServices(opts, mine).find((x) => !pageOnly(x) && /^https:\/\//.test(x.link))
+  if (!o) return null
+  let url = o.link
+  const nf = url.match(/netflix\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:title|watch)\/(\d+)/i)
+  if (nf) url = `https://www.netflix.com/title/${nf[1]}`
+  return { name: o.name, service: o.service, url }
+}
