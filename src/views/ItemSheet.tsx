@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { horrorRisk, multiOnly, today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
+import { togAdd, togHas, togRemove, useTogether } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, ytTrailer } from '../ui'
@@ -37,6 +38,7 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
   const setCrit = (k: Criterion, v: number | undefined) => setScore({ v: { ...sc.v, [k]: v } })
   const toggleTag = (t: Tag) => set({ tags: i.tags?.includes(t) ? i.tags.filter((x) => x !== t) : [...(i.tags ?? []), t] })
   const ph = perHour(i), toEuro = hoursTo(i)
+  const lists = useTogether()
   const word = (s: Status) => (i.kind !== 'game' ? WATCH_WORD[s] ?? STATUS[s] : s === 'playing' ? 'Playing' : STATUS[s])
   const isGame = i.kind === 'game'
   const watchNow = isGame ? undefined : streamable(i.watch?.opts)[0]
@@ -63,6 +65,9 @@ export function ItemSheet({ item, all, save, remove, onClose }: { item: Item; al
             {['backlog', 'wishlist'].includes(i.status)
               ? <button className="mini mine" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}>✓ In wishlist</button>
               : <button className="mini" onClick={() => setStatus('backlog')}>+ Wishlist</button>}
+            {lists.map((l) => togHas(l, i)
+              ? <button key={l.id} className="mini mine" onClick={() => togRemove(l.id, l.items.find((x) => x.id === i.id || (!!i.ext?.motnId && x.motnId === i.ext.motnId))!.id)}>✓ {lists.length === 1 ? 'Together' : l.name}</button>
+              : <button key={l.id} className="mini" onClick={() => togAdd(l.id, i)}>+ {lists.length === 1 ? 'Together' : l.name}</button>)}
           </div>
           {i.about && <p className={`about ${more ? '' : 'clamp'}`} onClick={() => setMore(!more)}>{i.about}</p>}
         </>

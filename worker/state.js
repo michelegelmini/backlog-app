@@ -115,6 +115,10 @@ export class BacklogState extends DurableObject {
     return { done: Object.values(patch).filter((v) => v.cover).length, tried: Object.keys(patch).length, left }
   }
 
+  // liste condivise ("Together"): stanno nell'oggetto del proprietario, una per persona invitata (tog:<id>)
+  async togGet(id) { return (await this.ctx.storage.get('tog:' + id)) ?? [] }
+  async togPut(id, list) { await this.ctx.storage.put('tog:' + id, list.slice(0, 500)) }
+
   // prezzi Steam (valore della libreria, costo per ora)
   async prices(max) {
     const patch = await fillPrices(await this.items(), max)

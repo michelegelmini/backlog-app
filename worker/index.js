@@ -68,6 +68,30 @@ async function route(request, env, ctx) {
   const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
   try {
     if (pathname === '/api/state' && request.method === 'GET') return Response.json({ ...(await s.getAll()), me: { owner } })
+    // liste condivise tra il proprietario e ogni persona invitata (nell'oggetto del proprietario)
+    if (pathname.startsWith('/api/together')) {
+      const users = (await stub(env).secret('users')) ?? []
+      const lists = owner ? users.map((u) => ({ id: 'u-' + u.hash.slice(0, 24), name: u.name })) : [{ id: me, name: 'Together' }]
+      const o = stub(env)
+      if (request.method === 'GET') return Response.json({ lists: await Promise.all(lists.map(async (l) => ({ ...l, items: await o.togGet(l.id) }))) })
+      const l = lists.find((x) => x.id === body.list)
+      if (!l) return err(404, 'List not found')
+      let list = await o.togGet(l.id)
+      const who = owner ? 'owner' : 'guest'
+      if (pathname === '/api/together/add') {
+        const x = body.item ?? {}
+        if (typeof x.id !== 'string' || typeof x.title !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(x.id)) return err(400, 'Bad title')
+        const keep = { id: x.id, kind: x.kind === 'series' ? 'series' : 'film', title: x.title.slice(0, 200), year: Number(x.year) || undefined, cover: typeof x.cover === 'string' && x.cover.startsWith('https://') ? x.cover : undefined,
+          runtime: Number(x.runtime) || undefined, genres: Array.isArray(x.genres) ? x.genres.slice(0, 5).map(String) : undefined, motnId: typeof x.motnId === 'string' ? x.motnId : undefined,
+          watch: x.watch && Array.isArray(x.watch.opts) ? { at: String(x.watch.at ?? ''), opts: x.watch.opts.filter((o) => typeof o?.link === 'string' && o.link.startsWith('https://')).slice(0, 12) } : undefined,
+          by: who, at: new Date().toISOString().slice(0, 10) }
+        list = [...list.filter((e) => e.id !== x.id), keep]
+      } else if (pathname === '/api/together/remove') list = list.filter((e) => e.id !== body.id)
+      else if (pathname === '/api/together/watched') list = list.map((e) => (e.id === body.id ? { ...e, watchedAt: body.undo ? undefined : new Date().toISOString().slice(0, 10) } : e))
+      else return err(404, 'Not found')
+      await o.togPut(l.id, list)
+      return Response.json({ ok: true })
+    }
     // persone invitate (solo il proprietario): ognuna ha la sua libreria separata
     if (pathname === '/api/users' && request.method === 'GET') { if (!owner) return err(403, 'Only the owner'); return Response.json(((await s.secret('users')) ?? []).map((u) => ({ name: u.name, at: u.at }))) }
     if (pathname === '/api/users/invite' && request.method === 'POST') {
