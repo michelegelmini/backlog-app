@@ -481,3 +481,15 @@ body.gaming{overflow:hidden}
 .gstart{aspect-ratio:auto;height:min(62vh,520px)}
 .game .symbar{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
 .game .sym .si{width:34px;height:34px}.game .sym .si svg{width:17px;height:17px}.game .sym{font-size:10px}
+/* 25/12 sera: niente fascia nera, titolo sopra le info (non sopra la locandina), pulsanti allineati */
+.gstage{justify-content:flex-start}
+.gmedia{position:relative;inset:auto;flex:1;min-height:38%}
+.gyt iframe{height:100%;top:0}
+@media (min-aspect-ratio:1/1){.gyt iframe{width:100%;height:auto;top:50%;transform:translate(-50%,-50%)}}
+.gshield{background:linear-gradient(to bottom,#0008 0,#0000 16%,#0000 62%,#000 100%)}
+.ginfo{margin-top:-56px;background:linear-gradient(to bottom,#0000,#000 56px)}
+.gtitle{position:static;margin:0 0 2px;font-size:clamp(26px,7.5vw,42px)}
+.game .stamp{top:calc(env(safe-area-inset-top) + 70px)}
+.gacts>*{margin:0!important;height:38px!important;box-sizing:border-box;align-self:center;vertical-align:middle;line-height:1}
+.game .play.off{opacity:1;filter:none;background:#ffffff1f!important;color:#fffc}
+.game .play.off .glyph{color:#fffc}
