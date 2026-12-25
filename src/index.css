@@ -516,7 +516,7 @@ body.gaming{overflow:hidden}
 .dnotes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 .dnotes li{display:flex;gap:7px;align-items:flex-start;line-height:1.3;color:var(--ink2)}
 .dnotes li span{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:1px;border-radius:50%;font-size:10px;font-weight:900;color:#fff;background:#8e8e93}
-.dnotes li.n4 span{background:#59bf40}.dnotes li.n3 span{background:#e0a100}.dnotes li.n1 span{background:#e0262b}
+.dnotes li.n4 span{background:#59bf40}.dnotes li.n3 span{background:#e0a100}.dnotes li.n2 span{background:#e0262b}
 .game .dnotes li{color:#fffc}
 .tdeck{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:#23262e;font-size:12px;font-weight:900;pointer-events:none;box-shadow:0 1px 4px #0006}
 .tdeck.d3{color:#59bf40}.tdeck.d2{color:#ffc82c}.tdeck.d1{color:#c4c4c4}

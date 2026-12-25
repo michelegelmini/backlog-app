@@ -22,7 +22,7 @@ export interface Item {
   genres?: string[]
   about?: string // descrizione breve (Steam Store o Wikipedia), testo semplice
   trailer?: string // video del trailer (https, Steam)
-  deck?: { cat: number; notes: { k: number; t: string }[]; at: string } // Steam Deck: 0 ?, 1 Unsupported, 2 Playable, 3 Verified; note dei test (k: 4 ok, 3 avviso, 2 info, 1 problema)
+  deck?: { cat: number; notes: { k: number; t: string }[]; at: string } // Steam Deck: 0 ?, 1 Unsupported, 2 Playable, 3 Verified; note dei test (k: 4 ok, 3 avviso, 2 blocco, 1 informazione)
   modes?: string[] // categorie dello Store di Steam (Single-player, Online PvP…)
   reviews?: { desc: string; pct: number; n: number; src: string } // valutazione degli utenti (Steam)
   stags?: string[] // tag degli utenti di Steam (SteamSpy), per l'avviso horror

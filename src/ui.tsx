@@ -223,12 +223,13 @@ export const Icon = {
 
 // Steam Deck: verdetto di Valve con i colori di Steam e, nella versione completa, tutte le note dei test
 const DECK: [string, string][] = [['Unknown', '?'], ['Unsupported', '⊘'], ['Playable', 'i'], ['Verified', '✓']]
-const NOTE: Record<number, string> = { 4: '✓', 3: '!', 2: 'i', 1: '✕' }
+const NOTE: Record<number, string> = { 4: '✓', 3: '!', 2: '✕', 1: 'i' } // tipi di Steam: 2 = non funziona, 1 = solo informazione
+const NOTE_ORDER = [2, 3, 1, 4]
 export const deckLabel = (i: Item) => (i.deck ? DECK[i.deck.cat]?.[0] ?? 'Unknown' : '')
 export function DeckInfo({ i, full = true }: { i: Item; full?: boolean }) {
   if (i.kind !== 'game' || !i.deck) return null
   const [label, sym] = DECK[i.deck.cat] ?? DECK[0]
-  const notes = [...i.deck.notes].sort((a, b) => a.k - b.k) // prima i problemi, poi gli avvisi, poi ciò che va bene
+  const notes = [...i.deck.notes].sort((a, b) => NOTE_ORDER.indexOf(a.k) - NOTE_ORDER.indexOf(b.k)) // blocchi, avvisi, informazioni, poi ciò che va bene
   return (
     <div className={`deck d${i.deck.cat}`}>
       <span className="dhead"><span className="dsym">{sym}</span><b>Steam Deck {label}</b></span>

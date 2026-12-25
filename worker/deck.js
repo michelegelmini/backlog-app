@@ -6,28 +6,49 @@ import { today } from '../src/engine/merge'
 const STALE_DAYS = 30
 const URL_ = (id) => `https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=${id}&l=english`
 
-// testi di Valve per le note più comuni; le altre si leggono dal nome della nota
+// testi inglesi ufficiali dello Store (25/12/2026); una nota nuova si legge dal suo nome
 const TEXT = {
-  DefaultControllerConfigFullyFunctional: 'All functionality is accessible with the default controller configuration',
-  DefaultControllerConfigNotFullyFunctional: 'Some functionality needs the touchscreen, the on-screen keyboard or a community controller layout',
-  ControllerGlyphsMatchDeckDevice: 'Shows Steam Deck controller icons',
-  ControllerGlyphsDoNotMatchDeckDevice: 'Sometimes shows mouse, keyboard or other controller icons',
-  InterfaceTextIsLegible: 'In-game text is legible on Steam Deck',
-  InterfaceTextIsNotLegible: 'Some in-game text is small and may be hard to read',
-  DefaultConfigurationIsPerformant: 'Default graphics settings perform well on Steam Deck',
-  DefaultConfigurationIsNotPerformant: 'Default graphics settings may need tweaking to run well',
-  TextInputDoesNotAutomaticallyInvokesKeyboard: 'Typing text needs the on-screen keyboard opened by hand',
-  TextInputDoesNotAutomaticallyInvokeKeyboard: 'Typing text needs the on-screen keyboard opened by hand',
-  LauncherInteractionIssues: 'The launcher may need the touchscreen or the on-screen keyboard',
-  UnsupportedAntiCheat: 'Unsupported anti-cheat: it does not run on Steam Deck',
-  UnsupportedAntiCheat_Other: 'Unsupported anti-cheat: it does not run on Steam Deck',
-  GameNotFunctionalOnDeck: 'Currently does not work on Steam Deck',
-  VRGame: 'Needs a VR headset',
-  SingleplayerGameplayRequiresOnlineConnectivity: 'Single-player needs an internet connection',
-  ResumeFromSleepNotFunctional: 'May not resume correctly from sleep',
-  ExternalControllersNotSupportedPrimaryPlayer: 'Does not support external controllers for the main player',
-  NativeResolutionNotSupported: 'Does not support Steam Deck\u2019s native resolution, so the image may be slightly stretched or blurry',
-  NativeResolutionNotDefault: 'Supports Steam Deck\u2019s resolution but does not use it by default',
+  DefaultControllerConfigFullyFunctional: 'All functionality is accessible when using the default controller configuration',
+  ControllerGlyphsMatchDeckDevice: 'This game shows Steam Deck controller icons',
+  DefaultConfigurationIsPerformant: 'This game\'s default graphics configuration performs well on Steam Deck',
+  InterfaceTextIsLegible: 'In-game interface text is legible on Steam Deck',
+  DefaultControllerConfigNotFullyFunctional: 'Some functionality is not accessible when using the default controller configuration, requiring use of the touchscreen or virtual keyboard, or a community configuration',
+  ControllerGlyphsDoNotMatchDeckDevice: 'This game sometimes shows mouse, keyboard, or non-Steam-Deck controller icons',
+  DefaultConfigurationIsNotPerformant: 'This game requires manual configuration of graphics settings to perform well on Steam Deck',
+  TextInputDoesNotAutomaticallyInvokesKeyboard: 'Entering some text requires manually invoking the on-screen keyboard',
+  InterfaceTextIsNotLegible: 'Some in-game text is small and may be difficult to read',
+  NativeResolutionNotSupported: 'This game doesn\'t support Steam Deck\'s native display resolution and may experience degraded performance',
+  NativeResolutionNotDefault: 'This game supports Steam Deck\'s native display resolution but does not set it by default and may require you to configure the display resolution manually',
+  DisplayOutputHasNonblockingIssues: 'This game has minor graphics/display issues on Steam Deck',
+  AudioOutputHasNonblockingIssues: 'This game has minor audio issues on Steam Deck',
+  DeviceCompatibilityWarningsShown: 'This game displays compatibility warnings when running on Steam Deck, but runs fine',
+  LauncherInteractionIssues: 'This game\'s launcher/setup tool may require the touchscreen or virtual keyboard, or have difficult to read text',
+  VideoPlaybackHasNonblockingIssues: 'Some in-game movie content may be missing or have playback issues',
+  GameOrLauncherDoesntExitCleanly: 'This game does not exit cleanly and may require you to manually quit via the Steam overlay',
+  AuxFunctionalityNotAccessible_MapEditor: 'Some auxiliary functionality is not accessible on Steam Deck: map editor',
+  MultiWindowAppAutomaticallySetsFocus: 'This game uses multiple windows and may require you to focus the appropriate windows manually via the Steam overlay',
+  DisplayOutputNotCorrectlyScaled: 'This game is incorrectly scaled on Steam Deck and may require you to configure the display resolution manually',
+  ResumeFromSleepNotFunctional: 'This game may experience temporary issues after sleeping on Steam Deck',
+  GamepadNotEnabledByDefault: 'This game requires manually enabling controller support using in-game settings',
+  CloudSavesNotEnabledByDefault: 'This game requires manually enabling Steam Cloud support for saved games using in-game settings',
+  NotFullyFunctionalWithoutExternalKeyboard: 'Parts of this game would benefit from using an external keyboard',
+  NotFullyFunctionalWithoutExternalWebcam: 'This game requires certain external devices: Webcam',
+  NotFullyFunctionalWithoutExternalUSBGuitar: 'This game requires certain external devices: USB Guitar',
+  SteamOSDoesNotSupport: 'Valve is still working on adding support for this game on Steam Deck',
+  SteamOSDoesNotSupport_VR: 'Steam Deck does not support VR games',
+  SteamOSDoesNotSupport_Software: 'This is a Software title and is not supported on Steam Deck',
+  SteamOSDoesNotSupport_Retired: 'This game has been retired or is no longer in a playable state and is not supported on Steam Deck',
+  SteamOSDoesNotSupport_OperatingSystem: 'This game requires an operating system that is not currently supported on Steam Deck',
+  UnsupportedAntiCheat_Other: 'This game is unsupported on Steam Deck due to use of an unsupported anti-cheat or multiplayer service',
+  UnsupportedAntiCheatConfiguration: 'This game\'s anti-cheat is not configured to support Steam Deck',
+  UnsupportedGraphicsPerformance: 'This game\'s graphics settings cannot be configured to run well on Steam Deck',
+  FirstTimeSetupRequiresActiveInternetConnection: 'This game\'s first-time setup requires an active Internet connection',
+  SingleplayerGameplayRequiresActiveInternetConnection: 'Singleplayer gameplay requires an active Internet connection',
+  CrossPlatformCloudSavesNotSupported: 'This game does not support cross-platform saved games',
+  ExternalControllersNotSupportedPrimaryPlayer: 'This game does not default to external Bluetooth/USB controllers on Deck, and may require manually switching the active controller via the Quick Access Menu',
+  ExternalControllersNotSupportedLocalMultiplayer: 'This game does not support external Bluetooth/USB controllers on Deck for local multiplayer',
+  SimultaneousInputGyroTrackpadFriendly: 'This game supports using the gyro/trackpad in mouse mode for camera controls with gamepad controls for movement',
+  HDRMustBeManuallyEnabled: 'This game supports HDR but it must be manually enabled using in-game settings',
 }
 
 /** "#SteamDeckVerified_TestResult_InterfaceTextIsNotLegible" → testo leggibile */
@@ -39,7 +60,7 @@ export function deckText(token) {
 }
 
 /** risposta di Steam → { cat, notes: [{ k, t }] }: cat 0 sconosciuto, 1 non supportato, 2 giocabile, 3 verificato;
- *  k = tipo di nota di Steam (4 = ok, 3 = avviso, 2 = info, 1 = problema) */
+ *  k = tipo di nota di Steam (4 = ok, 3 = avviso, 2 = blocco: non funziona, 1 = informazione che non pesa sul verdetto) */
 export function parseDeck(j) {
   const r = j?.results
   if (!r || typeof r !== 'object') return null
@@ -66,5 +87,5 @@ export async function fillDeck(items, max = 40) {
     const d = parseDeck(await r.json().catch(() => null))
     if (d) patch[i.id] = { ...i, deck: { ...d, at: now } }
   }
-  return { patch, left: Math.max(0, todo.length - max) }
+  return { patch, left: todo.length - Object.keys(patch).length }
 }

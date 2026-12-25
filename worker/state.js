@@ -170,9 +170,11 @@ export class BacklogState extends DurableObject {
   }
 
   async deck(max) {
-    const { patch, left } = await fillDeck(await this.items(), max)
+    const { patch: found, left } = await fillDeck(await this.items(), max)
+    // le richieste a Steam durano parecchi secondi: si riparte dai giochi di adesso, per non coprire modifiche fatte nel frattempo
+    const now = await this.items()
     const t = Date.now()
-    for (const v of Object.values(patch)) v.t = t
+    const patch = Object.fromEntries(Object.entries(found).filter(([id]) => now[id] && !now[id].deleted).map(([id, v]) => [id, { ...now[id], deck: v.deck, t }]))
     await this.putItems(patch)
     return { done: Object.keys(patch).length, left }
   }
