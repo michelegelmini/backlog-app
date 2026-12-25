@@ -126,7 +126,8 @@ export function planSagas(items: Record<string, Item>, rules: SagaRules, day: st
         out[old.id] = { ...old, sagas: tags, ...warn, ...(force ? { status: 'done', statusByUser: true, queue: undefined } : {}), t: now }
         return
       }
-      const id = `${kindOf(e)}-s-${saga.id}-${normTitle(e.title).replace(/ /g, '-')}`
+      const base = `${kindOf(e)}-s-${saga.id}-${normTitle(e.title).replace(/ /g, '-')}`
+      const id = out[base] || items[base] ? `${base}-${e.year}` : base // stesso titolo, anno diverso (Ghostbusters 1984 e 2016)
       out[id] = { id, kind: kindOf(e), title: e.title, year: e.year, status: seen ? 'done' : 'backlog', statusByUser: true, addedAt: day, sagas: [saga.id], ...(e.warn ? { warn: e.warn } : {}), ...(r.sort && !seen ? { status: 'hidden' as const, ext: { toSort: 'saghe' } } : {}), t: now }
     })
   }

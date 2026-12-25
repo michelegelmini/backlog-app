@@ -40,4 +40,9 @@ describe('saghe da smistare', () => {
     expect(dp.ext?.toSort).toBe('saghe')
     expect(dp.warn).toBe('horror')
   })
+  it('stesso titolo in anni diversi: Ghostbusters 1984 e 2016 restano due film', () => {
+    const out = planSagas({}, { ghostbusters: { sort: true } }, '2026-12-25', 1)
+    expect(out.filter((i) => i.title === 'Ghostbusters').map((i) => i.year)).toEqual([1984, 2016])
+    expect(new Set(out.map((i) => i.id)).size).toBe(5)
+  })
 })
