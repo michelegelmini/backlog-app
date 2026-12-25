@@ -9,6 +9,7 @@ export interface State {
   snaps: Snapshot[]
   st: Settings
   has: { steamKey: boolean; psn: boolean; streaming?: boolean; tmdb?: boolean; apns?: boolean; devices?: number }
+  me?: { owner: boolean } // proprietario del server o persona invitata
 }
 
 const LS = 'backlog.v1'

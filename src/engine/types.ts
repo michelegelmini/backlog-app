@@ -60,6 +60,7 @@ export interface Settings {
   steamId?: string // SteamID64 o vanity (zenmich)
   psnUser?: string
   lastImport?: { steam?: string; psn?: string } // ISO
+  sections?: ('games' | 'watch')[] // sezioni accese (vuoto = tutte)
   services?: string[] // abbonamenti di Michele (id di Streaming Availability: netflix, disney…)
   alerts?: { id: string; title: string; service: string; link: string; at: string }[] // nuovi arrivi sui suoi servizi
 }

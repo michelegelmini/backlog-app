@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { State } from '../store'
 import { isNative, nativePushEnable, nativeSaveFile } from '../native'
-import { call, linkDevice, syncKey, unlinkDevice } from '../store'
+import { call, linkDevice, server, syncKey, unlinkDevice } from '../store'
 import { applyFile, parseFile } from '../engine/fileimport'
 import type { Item } from '../engine/types'
 import { SERVICES } from '../engine/watch'
@@ -19,6 +19,14 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
   const [tmdb, setTmdb] = useState('')
   const [apns, setApns] = useState({ p8: '', keyId: '', teamId: '', env: 'both' })
   const [services, setServices] = useState<string[]>(s.st.services ?? [])
+  const [sections, setSections] = useState<string[]>(s.st.sections?.length ? s.st.sections : ['games', 'watch'])
+  const [people, setPeople] = useState<{ name: string; at: string }[] | null>(null)
+  const [who, setWho] = useState('')
+  const [rm, setRm] = useState('')
+  const [invite, setInvite] = useState<{ name: string; link: string } | null>(null)
+  const games = sections.includes('games')
+  const owner = s.me?.owner !== false
+  const loadPeople = () => call<{ name: string; at: string }[]>('/api/users').then(setPeople).catch(() => setPeople([]))
   const [msg, setMsg] = useState<Record<string, string>>({})
   const note = (k: string, v: string) => setMsg((m) => ({ ...m, [k]: v }))
   const linked = !!syncKey()
@@ -61,6 +69,51 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
       </section>
 
       <section className="card">
+        <h2>Sections</h2>
+        <p className="muted small">Turn off what you don't use: the tab disappears, your data stays.</p>
+        <div className="chips">{([['games', 'Games'], ['watch', 'Films & series']] as const).map(([id, name]) => (
+          <button key={id} className="chip" aria-pressed={sections.includes(id)} onClick={() => {
+            const next = sections.includes(id) ? sections.filter((x) => x !== id) : [...sections, id]
+            if (!next.length || !linked) { if (!linked) note('sections', 'Link this device first'); return }
+            setSections(next)
+            run('sections', async () => { await call('/api/state/settings', { st: { sections: next } }); await pull() })
+          }}>{name}</button>
+        ))}</div>
+        {msg.sections && <p className="small">{msg.sections}</p>}
+      </section>
+
+      {linked && owner && !demo && (
+        <section className="card">
+          <h2>People</h2>
+          <p className="muted small">Invite someone to use Backlog with their own library, separate from yours. They open the link on their iPhone or Mac (or paste it in Settings → Sync). Streaming, suggestions and notifications use your keys.</p>
+          {people === null ? <button className="pill soft" onClick={loadPeople}>Show people</button> : (
+            <>
+              {people.length ? <ul className="plain">{people.map((u) => (
+                <li key={u.name} className="row"><span>{u.name} <span className="muted small">since {u.at}</span></span>
+                  <button className="pill ghost" onClick={() => { if (rm !== u.name) { setRm(u.name); return } setRm(''); run('people', async () => { await call('/api/users/remove', { name: u.name }); await loadPeople(); return 'Removed: their link no longer works' }) }}>{rm === u.name ? 'Tap again to remove' : 'Remove'}</button></li>
+              ))}</ul> : <p className="small">Nobody yet.</p>}
+              <label className="field"><span className="lab">Name</span>
+                <input value={who} placeholder="e.g. Giulia" onChange={(e) => setWho(e.target.value)} />
+              </label>
+              <button className="pill" disabled={!who.trim()} onClick={() => run('people', async () => {
+                const r = await call<{ name: string; key: string }>('/api/users/invite', { name: who.trim() })
+                setInvite({ name: r.name, link: `${server() || location.origin}/#sync=${r.key}` }); setWho(''); await loadPeople()
+                return 'Invite ready: send the link only to them'
+              })}>Create invite link</button>
+              {invite && (
+                <div className="field"><span className="lab">Link for {invite.name}</span>
+                  <input readOnly value={invite.link} onFocus={(e) => e.target.select()} />
+                  <button className="pill soft" onClick={() => navigator.clipboard?.writeText(invite.link).then(() => note('people', 'Copied'))}>Copy</button>
+                </div>
+              )}
+            </>
+          )}
+          {msg.people && <p className="small">{msg.people}</p>}
+        </section>
+      )}
+
+      {games && (<>
+      <section className="card">
         <h2>Steam</h2>
         <p className="muted small">Last import: {when(s.st.lastImport?.steam)}. Runs by itself every night.</p>
         <label className="field"><span className="lab">Profile (custom URL name or SteamID64)</span>
@@ -97,6 +150,8 @@ export function Settings({ s, sync, pull, runImport, save, demo }: { s: State; s
         </div>
         {msg.psn && <p className="small">{msg.psn}</p>}
       </section>
+
+      </>)}
 
       <section className="card">
         <h2>Streaming</h2>

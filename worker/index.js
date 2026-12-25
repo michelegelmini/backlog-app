@@ -8,14 +8,24 @@ import { checkP8 } from './apns.js'
 export { BacklogState } from './state.js'
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
-const stub = (env) => env.STATE.get(env.STATE.idFromName('michele'))
+// ogni persona ha il suo Durable Object: il proprietario (chiave in SYNC_KEY_HASH) usa quello storico,
+// le persone invitate da lui uno proprio, dal hash della loro chiave (elenco nel suo oggetto, sec:users)
+const OWNER = 'michele'
+const stub = (env, name = OWNER) => env.STATE.get(env.STATE.idFromName(name))
+const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))
 const err = (status, msg) => Response.json({ error: msg }, { status })
 
-async function authorized(request, env) {
+/** Chi sta chiamando: nome del suo oggetto, oppure null */
+async function whoIs(request, env) {
   const key = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (!key || !env.SYNC_KEY_HASH) return false
-  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))) === env.SYNC_KEY_HASH
+  if (!key || key.length < 16 || !env.SYNC_KEY_HASH) return null
+  const h = await sha(key)
+  if (h === env.SYNC_KEY_HASH) return OWNER
+  const users = (await stub(env).secret('users')) ?? []
+  return users.some((u) => u.hash === h) ? 'u-' + h.slice(0, 24) : null
 }
+const userNames = async (env) => [OWNER, ...((await stub(env).secret('users')) ?? []).map((u) => 'u-' + u.hash.slice(0, 24))]
+const newKey = () => { const a = crypto.getRandomValues(new Uint8Array(24)); return [...a].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('') }
 
 async function importSteam(s) {
   const key = await s.secret('steamKey')
@@ -50,15 +60,35 @@ async function api(request, env, ctx) {
 
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url)
-  if (!(await authorized(request, env))) return err(401, 'Wrong sync key')
-  const s = stub(env)
+  const me = await whoIs(request, env)
+  if (!me) return err(401, 'Wrong sync key')
+  const s = stub(env, me)
+  const owner = me === OWNER
+  if (!owner) await s.markGuest()
   const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
   try {
-    if (pathname === '/api/state' && request.method === 'GET') return Response.json(await s.getAll())
+    if (pathname === '/api/state' && request.method === 'GET') return Response.json({ ...(await s.getAll()), me: { owner } })
+    // persone invitate (solo il proprietario): ognuna ha la sua libreria separata
+    if (pathname === '/api/users' && request.method === 'GET') { if (!owner) return err(403, 'Only the owner'); return Response.json(((await s.secret('users')) ?? []).map((u) => ({ name: u.name, at: u.at }))) }
+    if (pathname === '/api/users/invite' && request.method === 'POST') {
+      if (!owner) return err(403, 'Only the owner')
+      const name = String(body.name ?? '').trim().slice(0, 40)
+      if (!name) return err(400, 'Write a name')
+      const key = newKey()
+      const users = ((await s.secret('users')) ?? []).filter((u) => u.name !== name)
+      await s.setSecret('users', [...users, { name, hash: await sha(key), at: new Date().toISOString().slice(0, 10) }])
+      return Response.json({ name, key })
+    }
+    if (pathname === '/api/users/remove' && request.method === 'POST') {
+      if (!owner) return err(403, 'Only the owner')
+      await s.setSecret('users', ((await s.secret('users')) ?? []).filter((u) => u.name !== String(body.name ?? '')))
+      return Response.json({ ok: true })
+    }
     if (pathname === '/api/state/items' && request.method === 'POST') return Response.json({ saved: await s.putItems(body.items) })
     if (pathname === '/api/state/settings' && request.method === 'POST') {
       const services = Array.isArray(body.st?.services) ? body.st.services.filter((x) => typeof x === 'string' && /^[a-z0-9]{2,20}$/.test(x)).slice(0, 20) : undefined
-      await s.putSettings(Object.fromEntries(Object.entries({ steamId: body.st?.steamId, psnUser: body.st?.psnUser, services }).filter(([, v]) => v !== undefined)))
+      const sections = Array.isArray(body.st?.sections) ? body.st.sections.filter((x) => ['games', 'watch'].includes(x)) : undefined
+      await s.putSettings(Object.fromEntries(Object.entries({ steamId: body.st?.steamId, psnUser: body.st?.psnUser, services, sections }).filter(([, v]) => v !== undefined)))
       return Response.json({ ok: true })
     }
     if (pathname === '/api/secret/steam' && request.method === 'POST') {
@@ -137,7 +167,14 @@ export default {
   },
   // ogni notte: import (se configurati) e istantanea delle ore, anche se un import fallisce
   async scheduled(_event, env) {
-    const s = stub(env)
+    for (const name of await userNames(env)) await nightly(stub(env, name), name !== OWNER).catch((e) => console.log('nightly', name, e.message))
+  },
+}
+
+// lavoro notturno di una persona: import (se configurati), dati mancanti, controllo streaming, istantanea
+async function nightly(s, guest) {
+  if (guest) await s.markGuest()
+  {
     for (const run of [importSteam, importPsn]) {
       try { await run(s) } catch (e) { console.log('import:', e.message) }
     }
@@ -148,5 +185,5 @@ export default {
     try { await s.runtimes(25) } catch (e) { console.log('runtimes:', e.message) }
     try { await s.watchCheck(25) } catch (e) { console.log('watch:', e.message) }
     await s.snapshot()
-  },
+  }
 }

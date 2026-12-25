@@ -242,3 +242,4 @@ details.more[open] summary::after{transform:rotate(90deg)}
 .because{font-size:14px;font-weight:600;color:var(--acc);margin:2px 0}
 .facts.center{justify-content:center}
 .tcard .meta{margin-top:4px}
+ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:space-between}

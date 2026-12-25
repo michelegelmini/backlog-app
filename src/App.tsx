@@ -32,6 +32,10 @@ export default function App() {
   // ?tab=stats|wrap|settings per le prove con ?demo
   const qtab = new URLSearchParams(location.search).get('tab')
   const [tab, setTab] = useState<Tab>(() => (qtab === 'wrap' || qtab === 'watch' ? qtab : 'games'))
+  // sezioni accese in Settings (per chi non gioca: solo film e serie)
+  const on = s.st.sections?.length ? s.st.sections : ['games', 'watch']
+  const tabs = TABS.filter(([t]) => t === 'wrap' || on.includes(t))
+  useEffect(() => { if (tab !== 'wrap' && !on.includes(tab)) setTab(on[0] as Tab) }, [on.join(), tab])
   const [sub, setSub] = useState<Record<Section, Sub>>({ games: qtab === 'stats' ? 'stats' : 'upnext', watch: 'upnext' })
   const [settings, setSettings] = useState(qtab === 'settings')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -109,7 +113,7 @@ export default function App() {
       </main>
 
       <nav className="tabbar">
-        {TABS.map(([t, label, ic]) => (
+        {tabs.map(([t, label, ic]) => (
           <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setSettings(false); scrollTo(0, 0) }}>{Icon[ic]}<span>{label}</span></button>
         ))}
       </nav>

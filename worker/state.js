@@ -12,6 +12,8 @@ import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../sr
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
 
+const SHARED = ['motnKey', 'tmdb', 'apns']
+
 export class BacklogState extends DurableObject {
   async items() {
     return Object.fromEntries([...(await this.ctx.storage.list({ prefix: 'i:' }))].map(([k, v]) => [k.slice(2), v]))
@@ -21,11 +23,12 @@ export class BacklogState extends DurableObject {
     const s = this.ctx.storage
     const snaps = [...(await s.list({ prefix: 'snap:' }))].map(([, v]) => v)
     const sec = await s.get(['sec:steamKey', 'sec:psnRefresh', 'sec:motnKey', 'sec:apns', 'sec:devices', 'sec:tmdb'])
+    const shared = async (k) => sec.has('sec:' + k) || !!(await this.secret(k))
     return {
       items: await this.items(),
       st: (await s.get('st')) ?? {},
       snaps,
-      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: sec.has('sec:motnKey'), tmdb: sec.has('sec:tmdb'), apns: sec.has('sec:apns'), devices: (sec.get('sec:devices') ?? []).length },
+      has: { steamKey: sec.has('sec:steamKey'), psn: sec.has('sec:psnRefresh'), streaming: await shared('motnKey'), tmdb: await shared('tmdb'), apns: await shared('apns'), devices: (sec.get('sec:devices') ?? []).length },
     }
   }
 
@@ -50,11 +53,20 @@ export class BacklogState extends DurableObject {
   }
 
   async setSecret(name, value) {
-    if (!['steamKey', 'psnRefresh', 'motnKey', 'apns', 'devices'].includes(name)) throw new Error('bad secret')
+    if (!['steamKey', 'psnRefresh', 'motnKey', 'apns', 'devices', 'tmdb', 'users'].includes(name)) throw new Error('bad secret')
     if (value) await this.ctx.storage.put('sec:' + name, value)
     else await this.ctx.storage.delete('sec:' + name)
   }
-  async secret(name) { return this.ctx.storage.get('sec:' + name) }
+  // segna l'oggetto come di una persona invitata (usa le chiavi dei servizi del proprietario)
+  async markGuest() { if (!(await this.ctx.storage.get('guest'))) await this.ctx.storage.put('guest', true) }
+  async secret(name) {
+    const own = await this.ctx.storage.get('sec:' + name)
+    // persone invitate: le chiavi dei servizi (streaming, suggerimenti, notifiche) sono quelle del proprietario
+    if (own == null && SHARED.includes(name) && (await this.ctx.storage.get('guest'))) {
+      return this.env.STATE.get(this.env.STATE.idFromName('michele')).secret(name)
+    }
+    return own
+  }
 
   // applica un import (Steam o PSN), poi aggiorna l'istantanea di oggi
   async applyImport(imported, source) {
