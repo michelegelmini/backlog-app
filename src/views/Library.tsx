@@ -7,9 +7,13 @@ import { Cover, fam, hours, Icon, playingWord, safe, where } from '../ui'
 import { inSection, type Section } from './UpNext'
 import { SAGAS } from '../engine/sagas'
 
-type Filter = 'all' | 'backlog' | 'maybe' | 'endless' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
+type Filter = 'all' | 'backlog' | 'maybe' | 'endless' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'tosort' | 'hidden'
 type Sort = 'title' | 'hours' | 'recent' | 'rating'
-const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['maybe', 'Not sure'], ['endless', 'Endless'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['hidden', 'Hidden']]
+const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['maybe', 'Not sure'], ['endless', 'Endless'], ['never', 'Never opened'], ['playing', 'In progress'], ['done', 'Finished'], ['dropped', 'Dropped'], ['wishlist', 'Wishlist'], ['tosort', 'To sort'], ['hidden', 'Hidden']]
+
+// i titoli da smistare (Watch → Discover → To sort) sono salvati come nascosti finché Michele non decide:
+// non vanno in Hidden, che resta solo per quelli scartati davvero
+const inFilter = (i: Item, f: Filter) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : f === 'tosort' ? !!i.ext?.toSort : f === 'hidden' ? i.status === 'hidden' && !i.ext?.toSort : i.status === f)
 
 export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: { items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string }[]; clearAlerts?: () => void }) {
   const [f, setF] = useState<Filter>('all')
@@ -24,12 +28,12 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
   const nq = normTitle(q)
   const grid = all
     .filter((i) => !saga || i.sagas?.includes(saga))
-    .filter((i) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : i.status === f))
+    .filter((i) => inFilter(i, f))
     .filter((i) => plat === 'any' || (i.kind === 'game' && family(i.platform) === plat))
     .filter((i) => genre === 'any' || i.genres?.includes(genre))
     .filter((i) => !nq || normTitle(i.title).includes(nq))
     .sort((a, b) => saga ? (a.year ?? 0) - (b.year ?? 0) : (sort === 'rating' ? (b.rating ?? 0) - (a.rating ?? 0) || a.title.localeCompare(b.title) : sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
-  const count = (x: Filter) => all.filter((i) => (x === 'all' ? i.status !== 'hidden' : x === 'never' ? neverOpened(i) : i.status === x)).length
+  const count = (x: Filter) => all.filter((i) => inFilter(i, x)).length
   const plats = [...new Set(all.filter((i) => i.kind === 'game').map((i) => family(i.platform)))]
   const genres = [...new Set(all.flatMap((i) => i.genres ?? []))].sort()
 
@@ -97,8 +101,10 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
             {grid.slice(0, 600).map((i) => (
               <button key={i.id} className={`tile ${fam(i)}`} onClick={() => open(i)} aria-label={`${i.title}, ${where(i)}`}>
                 <Cover i={i} />
-                <span className="t">{i.title}</span>
-                <span className="muted small">{i.rating ? <span className="stars">★ {i.rating}</span> : null}<span className="pbadge">{where(i)}</span>{i.minutes ? ' · ' + hours(i.minutes) : ''}{i.status === 'playing' && !i.minutes ? ' · ' + playingWord(i) : ''}</span>
+                {/* copertina grande, pochi dati sopra: voto in alto, ore o stato in basso */}
+                {i.rating ? <span className="tbadge r">★ {i.rating}</span> : null}
+                {i.minutes || i.status === 'playing' ? <span className="tbadge h">{i.minutes ? hours(i.minutes) : playingWord(i)}</span> : null}
+                {!safe(i.cover) && <span className="t">{i.title}</span>}
               </button>
             ))}
           </div>

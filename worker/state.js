@@ -137,6 +137,10 @@ export class BacklogState extends DurableObject {
   // liste condivise ("Together"): stanno nell'oggetto del proprietario, una per persona invitata (tog:<id>)
   async togGet(id) { return (await this.ctx.storage.get('tog:' + id)) ?? [] }
   async togPut(id, list) { await this.ctx.storage.put('tog:' + id, list.slice(0, 500)) }
+  // elenco delle liste condivise: [{ id, name, members: [oggetto della persona] }] (il proprietario le vede tutte)
+  async togMeta() { return (await this.ctx.storage.get('togmeta')) ?? null }
+  async togMetaPut(meta) { await this.ctx.storage.put('togmeta', meta.slice(0, 50)) }
+  async togDrop(id) { await this.ctx.storage.delete('tog:' + id) }
 
   // prezzi Steam (valore della libreria, costo per ora)
   async prices(max) {

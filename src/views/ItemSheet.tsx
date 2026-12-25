@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { horrorRisk, multiOnly, today } from '../engine/merge'
 import { anchors, computeRating, CRITERIA, guessType, LEVELS, TYPES, WEIGHTS } from '../engine/rating'
 import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
-import { togAdd, togHas, togRemove, useTogether } from '../together'
+import { togAdd, togHas, togRemove, useTogether, newList } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, fam, hours, safe, Sheet, STATUS, Trailer, where, TrailerBtn } from '../ui'
-import { metaOf, PlayBtn, Warn } from './WatchRow'
+import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, where } from '../ui'
+import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
 const TAGS: [Tag, string][] = [['story', 'Story finished'], ['replay', 'Would replay'], ['recommend', 'Would recommend']]
@@ -42,51 +42,42 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
   const word = (s: Status) => (i.kind !== 'game' ? WATCH_WORD[s] ?? STATUS[s] : s === 'playing' ? 'Playing' : STATUS[s])
   const isGame = i.kind === 'game'
   const [more, setMore] = useState(false)
+  const [vid, setVid] = useState(false)
+  const [pick, setPick] = useState(false)
 
   return (
     <Sheet title={i.kind === 'game' ? 'Game' : i.kind === 'film' ? 'Film' : 'Series'} onClose={onClose}>
-      {!isGame && (
-        <>
-          <div className="fhead">
-            <Cover i={i} size="l" />
-            <div className="info">
-              <span className="meta">{metaOf(i)}</span>
-              <h3>{i.title}</h3>
-              <Warn i={i} />
-              {i.genres && i.genres.length > 1 && <span className="muted small">{i.genres.slice(0, 3).join(' · ')}</span>}
-              {(i.status === 'done' || i.status === 'playing') && i.service && <span className="muted small">Watched on {i.service}{i.finishedAt ? ` · ${i.finishedAt}` : ''}</span>}
-              {i.kind === 'series' && i.ep && <span className="muted small">{i.ep.seen}{i.ep.total ? `/${i.ep.total}` : ''} episodes seen</span>}
-            </div>
-          </div>
-          <div className="facts">
-            <PlayBtn i={i} mine={mine} big />
-            <TrailerBtn q={{ ...i, tmdbId: i.ext?.tmdbId }} />
-            {['backlog', 'wishlist'].includes(i.status)
-              ? <button className="mini mine" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}>✓ In wishlist</button>
-              : <button className="mini" onClick={() => setStatus('backlog')}>+ Wishlist</button>}
-            {lists.map((l) => togHas(l, i)
-              ? <button key={l.id} className="mini mine" onClick={() => togRemove(l.id, l.items.find((x) => x.id === i.id || (!!i.ext?.motnId && x.motnId === i.ext.motnId))!.id)}>✓ {lists.length === 1 ? 'Together' : l.name}</button>
-              : <button key={l.id} className="mini" onClick={() => togAdd(l.id, i)}>+ {lists.length === 1 ? 'Together' : l.name}</button>)}
-          </div>
-          {i.about && <p className={`about ${more ? '' : 'clamp'}`} onClick={() => setMore(!more)}>{i.about}</p>}
-        </>
-      )}
-      {isGame && <div className="detail">
+      {/* copertina in grande, sopra uno sfondo sfocato della stessa copertina; testi ridotti */}
+      <div className="hero">
+        {safe(i.cover) && <span className="hbg" aria-hidden="true" style={{ backgroundImage: `url("${safe(i.cover)}")` }} />}
         <Cover i={i} size="l" />
-        <div>
-          <h3>{i.title}</h3>
-          <p className="muted"><span className={`pbadge ${fam(i)}`}>{where(i)}</span>{i.year ? ` · ${i.year}` : ''}{i.minutes ? ` · ${hours(i.minutes)} played` : i.kind === 'game' ? ' · never opened' : ''}</p>
-          {i.byDevice?.deck ? <p className="muted small">Steam Deck {hours(i.byDevice.deck)} · PC {hours(Math.max(0, (i.minutes ?? 0) - i.byDevice.deck)) || '0 min'}</p> : null}
-          {i.genres?.length ? <p className="muted small">{i.genres.join(' · ')}</p> : null}
-          {i.lastPlayed && <p className="muted small">Last played {i.lastPlayed}</p>}
-          {i.ext?.psPlus && <p className="muted small">Claimed with PlayStation Plus</p>}
-        </div>
-      </div>}
-      {i.kind === 'game' && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
-      {i.kind === 'game' && multiOnly(i) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
-      {i.kind === 'game' && i.reviews && <p className="score-line"><b>{i.reviews.desc || `${i.reviews.pct}% positive`}</b> <span className="muted small">{i.reviews.src} · {i.reviews.pct}% of {i.reviews.n >= 1000 ? Math.round(i.reviews.n / 1000) + 'k' : i.reviews.n} reviews</span></p>}
-      {isGame && i.about && <p className="about">{i.about}</p>}
-      {isGame && <Trailer i={i} />}
+        <span className="meta">{isGame ? <><span className={`pbadge ${fam(i)}`}>{where(i)}</span>{i.year ? ` · ${i.year}` : ''}{i.minutes ? ` · ${hours(i.minutes)} played` : ' · never opened'}</> : metaOf(i)}</span>
+        <h3>{i.title}</h3>
+        {!isGame && <Warn i={i} />}
+        {isGame && (() => { const h = horrorRisk(i); return h && <p className={`warn ${h.level}`} role="note">{h.level === 'strong' ? '⚠︎ Likely horror' : '⚠︎ Could be dark or scary'} <span>(mentions “{h.word}”)</span></p> })()}
+        {isGame && multiOnly(i) && <p className="warn mild" role="note">⚠︎ Online multiplayer only <span>(no single-player campaign)</span></p>}
+        {isGame && i.reviews && <span className="muted small"><b>{i.reviews.desc || `${i.reviews.pct}% positive`}</b> · {i.reviews.pct}% of {i.reviews.n >= 1000 ? Math.round(i.reviews.n / 1000) + 'k' : i.reviews.n} reviews</span>}
+        {(i.status === 'done' || i.status === 'playing') && i.service && <span className="muted small">Watched on {i.service}{i.finishedAt ? ` · ${i.finishedAt}` : ''}</span>}
+        {i.kind === 'series' && i.ep && <span className="muted small">{i.ep.seen}{i.ep.total ? `/${i.ep.total}` : ''} episodes seen</span>}
+      </div>
+
+      {/* pulsanti tutti uguali: cerchio + nome sotto */}
+      <div className="acts">
+        {!isGame && <PlayAct i={i} mine={mine} />}
+        {isGame && safe(i.trailer)
+          ? <button className="act" onClick={() => setVid(!vid)}><span className="ic">{SV.film}</span>Trailer</button>
+          : <button className="act" onClick={() => openTrailer({ ...i, tmdbId: i.ext?.tmdbId })}><span className="ic">{SV.film}</span>Trailer</button>}
+        {isGame
+          ? <button className={`act ${inQueue ? 'on' : ''}`} onClick={toggleQueue}><span className="ic">{inQueue ? SV.check : SV.plus}</span>Up next</button>
+          : ['backlog', 'wishlist'].includes(i.status)
+            ? <button className="act on" onClick={() => setStatus(i.finishedAt ? 'done' : 'hidden')}><span className="ic">{SV.check}</span>Wishlist</button>
+            : <button className="act" onClick={() => setStatus('backlog')}><span className="ic">{SV.plus}</span>Wishlist</button>}
+        {!isGame && <button className={`act ${lists.some((l) => togHas(l, i)) ? 'on' : ''}`} onClick={() => setPick(!pick)} aria-expanded={pick}><span className="ic">{SV.list}</span>Lists</button>}
+      </div>
+      {isGame && vid && <video className="hvid" src={safe(i.trailer)} controls autoPlay playsInline />}
+      {pick && !isGame && <ListPick i={i} />}
+      {i.about && <p className={`about ${more ? '' : 'clamp'}`} onClick={() => setMore(!more)}>{i.about}</p>}
+      {isGame && (i.genres?.length || i.lastPlayed || i.byDevice?.deck || i.ext?.psPlus) ? <p className="muted small center">{[i.genres?.join(' · '), i.lastPlayed && `Last played ${i.lastPlayed}`, i.byDevice?.deck ? `Steam Deck ${hours(i.byDevice.deck)}` : '', i.ext?.psPlus && 'Claimed with PlayStation Plus'].filter(Boolean).join(' · ')}</p> : null}
 
       <div className="field">
         <span className="lab">Status</span>
@@ -107,7 +98,6 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
         </div>
       )}
 
-      {isGame && <button className={`pill wide ${inQueue ? 'soft' : ''}`} onClick={toggleQueue}>{inQueue ? 'Remove from Up next' : 'Add to Up next'}</button>}
 
       {i.kind === 'game' && (i.status === 'done' || i.status === 'playing' || i.score || i.rating != null) && (
         <div className="field">
@@ -210,4 +200,38 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
 // film e serie: le parti meno usate stanno chiuse
 function Wrap({ on, label, children }: { on: boolean; label: string; children: React.ReactNode }) {
   return on ? <details className="more"><summary>{label}</summary>{children}</details> : <>{children}</>
+}
+
+// pulsante play della scheda: cerchio col colore del servizio, nome del servizio sotto
+function PlayAct({ i, mine }: { i: Item; mine: string[] }) {
+  const all = streamable(i.watch?.opts, mine)
+  const ok = all.find((o) => o.type === 'free' || mine.includes(o.service))
+  if (ok) return <a className="act" href={safe(ok.link)} target="_blank" rel="noopener noreferrer" aria-label={`Watch on ${ok.name}`}><span className={`ic play svc-${ok.service}`}><span className="glyph">▶</span></span>{ok.name}</a>
+  const other = all[0]
+  return <span className="act off" aria-disabled="true"><span className={`ic play off ${other ? 'svc-' + other.service : 'none'}`}><span className="glyph">▶</span></span>{other ? other.name : 'Not streaming'}</span>
+}
+
+// liste condivise: aggiungi o togli il titolo, oppure creane una nuova
+function ListPick({ i }: { i: Item }) {
+  const lists = useTogether()
+  const [name, setName] = useState('')
+  return (
+    <div className="lpick">
+      {lists.map((l) => togHas(l, i)
+        ? <button key={l.id} className="chip" aria-pressed="true" onClick={() => togRemove(l.id, l.items.find((x) => x.id === i.id || (!!i.ext?.motnId && x.motnId === i.ext.motnId))!.id)}>✓ {l.name}</button>
+        : <button key={l.id} className="chip" onClick={() => togAdd(l.id, i)}>+ {l.name}</button>)}
+      <form onSubmit={async (e) => { e.preventDefault(); const n = name.trim(); if (!n) return; const id = await newList(n); setName(''); if (id) togAdd(id, i) }}>
+        <input placeholder="New list…" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name of a new list" />
+        <button className="mini" disabled={!name.trim()}>Create</button>
+      </form>
+    </div>
+  )
+}
+
+const svg = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+const SV = {
+  film: svg('M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4'),
+  plus: svg('M12 5v14M5 12h14'),
+  check: svg('M5 12.5l4.5 4.5L19 7.5'),
+  list: svg('M5 7h14M5 12h14M5 17h9'),
 }

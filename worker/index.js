@@ -72,16 +72,40 @@ async function route(request, env, ctx) {
   const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
   try {
     if (pathname === '/api/state' && request.method === 'GET') return Response.json({ ...(await s.getAll()), me: { owner } })
-    // liste condivise tra il proprietario e ogni persona invitata (nell'oggetto del proprietario)
+    // liste condivise (Together): il proprietario le crea quando vuole, anche senza invitati, e sceglie con chi condividerle.
+    // Stanno nel suo oggetto; ogni persona invitata vede solo quelle in cui è tra i membri.
     if (pathname.startsWith('/api/together')) {
       const users = (await stub(env).secret('users')) ?? []
-      const lists = owner ? users.map((u) => ({ id: objOf(u), name: u.name })) : [{ id: me, name: 'Together' }]
       const o = stub(env)
-      if (request.method === 'GET') return Response.json({ lists: await Promise.all(lists.map(async (l) => ({ ...l, items: await o.togGet(l.id) }))) })
+      const people = users.map((u) => ({ id: objOf(u), name: u.name }))
+      let meta = await o.togMeta()
+      // prima versione: una lista per persona invitata, con lo stesso id
+      if (!meta) { meta = people.map((p) => ({ id: p.id, name: p.name, members: [p.id] })); await o.togMetaPut(meta) }
+      const name = (x) => String(x ?? '').trim().slice(0, 40)
+      if (pathname === '/api/together/list/create') {
+        const n = name(body.name)
+        if (!n) return err(400, 'Write a name')
+        const id = 'l' + newKey().slice(0, 12)
+        meta = [...meta, { id, name: n, members: owner ? [] : [me] }]
+        await o.togMetaPut(meta)
+        return Response.json({ id })
+      }
+      if (pathname === '/api/together/list/update' || pathname === '/api/together/list/delete') {
+        if (!owner) return err(403, 'Only the owner')
+        const l = meta.find((x) => x.id === body.list)
+        if (!l) return err(404, 'List not found')
+        if (pathname.endsWith('/delete')) { meta = meta.filter((x) => x !== l); await o.togDrop(l.id) }
+        else meta = meta.map((x) => (x === l ? { ...x, name: name(body.name) || x.name, members: Array.isArray(body.members) ? body.members.filter((m) => people.some((p) => p.id === m)) : x.members } : x))
+        await o.togMetaPut(meta)
+        return Response.json({ ok: true })
+      }
+      const lists = owner ? meta : meta.filter((l) => l.members.includes(me))
+      const pname = (id) => people.find((p) => p.id === id)?.name ?? ''
+      if (request.method === 'GET') return Response.json({ owner, me: owner ? 'owner' : me, people: owner ? people : [], lists: await Promise.all(lists.map(async (l) => ({ id: l.id, name: l.name, members: l.members.map((m) => ({ id: m, name: pname(m) })), items: await o.togGet(l.id) }))) })
       const l = lists.find((x) => x.id === body.list)
       if (!l) return err(404, 'List not found')
       let list = await o.togGet(l.id)
-      const who = owner ? 'owner' : 'guest'
+      const who = owner ? 'owner' : me
       if (pathname === '/api/together/add') {
         const x = body.item ?? {}
         if (typeof x.id !== 'string' || typeof x.title !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(x.id)) return err(400, 'Bad title')
@@ -106,6 +130,9 @@ async function route(request, env, ctx) {
       const all = (await s.secret('users')) ?? [], prev = all.find((u) => u.name === name)
       const hash = await sha(key)
       await s.setSecret('users', [...all.filter((u) => u.name !== name), { name, hash, obj: prev ? objOf(prev) : 'u-' + hash.slice(0, 24), at: new Date().toISOString().slice(0, 10) }])
+      // una lista "con lei/lui" pronta, se non è già in una lista condivisa
+      const obj = prev ? objOf(prev) : 'u-' + hash.slice(0, 24), meta = await s.togMeta()
+      if (meta && !meta.some((l) => l.members.includes(obj))) await s.togMetaPut([...meta, { id: obj, name, members: [obj] }])
       return Response.json({ name, key })
     }
     if (pathname === '/api/users/remove' && request.method === 'POST') {
