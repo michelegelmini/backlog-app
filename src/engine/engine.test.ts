@@ -217,14 +217,14 @@ describe('dove vederlo', () => {
   it('legge le opzioni: niente doppioni, solo link https, abbonamenti prima', () => {
     expect(optsOf(show).map((o) => o.service + ':' + o.type)).toEqual(['netflix:subscription', 'apple:rent'])
   })
-  it('avviso quando arriva in streaming in abbonamento (qualsiasi servizio), mai per noleggio o acquisto', () => {
+  it('avviso solo quando arriva su un suo abbonamento, mai per altri servizi, noleggio o acquisto', () => {
     const base = { id: 'film-1', kind: 'film' as const, title: 'Train Dreams', status: 'backlog' as const, addedAt: '', t: 0 }
     const opts = optsOf(show)
     const rentOnly = opts.filter((o) => o.type === 'rent')
     expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['netflix'], '2026-12-23')).toHaveLength(1)
-    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['disney'], '2026-12-23')).toHaveLength(1)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, opts, ['disney'], '2026-12-23')).toHaveLength(0)
     expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: [] } }, rentOnly, ['apple'], '2026-12-23')).toHaveLength(0)
-    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: rentOnly } }, opts, [], '2026-12-23')).toHaveLength(1)
+    expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts: rentOnly } }, opts, ['netflix'], '2026-12-23')).toHaveLength(1)
     expect(streamable([{ service: 'now', name: 'NOW', type: 'addon', link: 'https://x' }])).toHaveLength(1)
     expect(newArrivals({ ...base, watch: { at: '2026-12-20', opts } }, opts, ['netflix'], '2026-12-23')).toHaveLength(0)
     expect(newArrivals(base, opts, ['netflix'], '2026-12-23')).toHaveLength(0)

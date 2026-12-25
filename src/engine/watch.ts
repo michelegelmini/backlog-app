@@ -60,8 +60,9 @@ export interface Alert { id: string; title: string; service: string; link: strin
 /** Avvisi: titoli che prima non erano in streaming in abbonamento in Italia e ora sì (qualsiasi servizio) */
 export function newArrivals(before: Item, opts: WatchOpt[], mine: string[], at: string): Alert[] {
   if (!before.watch) return [] // primo controllo: si salva e basta
-  if (streamable(before.watch.opts).length) return [] // era già in streaming: niente avviso
-  return streamable(opts, mine).slice(0, 1).map((o) => ({ id: before.id, title: before.title, service: o.name, link: o.link, at }))
+  if (onMyServices(before.watch.opts, mine).length) return [] // era già sui suoi servizi: niente avviso
+  // solo ciò che Michele vede col suo abbonamento (o gratis): niente avvisi per servizi che non ha o canali extra
+  return onMyServices(opts, mine).slice(0, 1).map((o) => ({ id: before.id, title: before.title, service: o.name, link: o.link, at }))
 }
 
 export const SERVICES: [string, string][] = [['netflix', 'Netflix'], ['disney', 'Disney+'], ['prime', 'Prime Video'], ['apple', 'Apple TV'], ['paramount', 'Paramount+'], ['now', 'NOW'], ['mubi', 'MUBI']]

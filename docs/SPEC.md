@@ -84,3 +84,4 @@
 - (25/12) TMDB non toglie mai un link diretto già confermato da Streaming Availability (es. Ahsoka su Disney+): lo toglie solo Streaming Availability, quando /changes lo segnala uscito.
 - (25/12) Toccando un avviso (notifica o riquadro New for you) si apre la scheda del titolo dentro l'app, non il sito del servizio.
 - (25/12) Conta come guardabile solo ciò che è incluso nell'abbonamento (o gratis): i canali extra a pagamento (es. dentro Prime Video), il noleggio e l'acquisto no: copertina grigia e ▶ sbiadito.
+- (25/12) Gli avvisi "is now streaming" arrivano solo per titoli visibili con i suoi abbonamenti o gratis (niente servizi che non ha, niente canali extra).
