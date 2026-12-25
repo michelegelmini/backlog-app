@@ -300,3 +300,4 @@ ul.plain{list-style:none;margin:0 0 8px;padding:0}ul.plain .row{justify-content:
 .play.big.svc-netflix{color:#fff}.play.big.svc-netflix::first-letter{color:#e50914}
 .play.big.svc-prime{color:#fff}
 .play.off:not(.big){width:auto;padding:0 10px}
+.facts.center{align-items:center;margin:4px 0}.facts.center .play,.facts.center .mini{height:30px;margin:0;line-height:1;box-sizing:border-box}.facts.center .play:not(.off){width:48px}

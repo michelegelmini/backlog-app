@@ -123,7 +123,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
             <span className="meta muted small">{[sg.year, sg.kind === 'series' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</span>
             <h3>{sg.title}</h3>
             {sg.because.length > 0 && <p className="because">Because you liked {sg.because.join(' and ')}</p>}
-            <a className="mini" href={ytTrailer({ id: 'x', kind: sg.kind, title: sg.title, year: sg.year, status: 'backlog', addedAt: '', t: 0 })} target="_blank" rel="noopener noreferrer">Trailer</a>
+            <div className="facts center"><a className="mini" href={ytTrailer({ id: 'x', kind: sg.kind, title: sg.title, year: sg.year, status: 'backlog', addedAt: '', t: 0 })} target="_blank" rel="noopener noreferrer">Trailer</a></div>
             {sg.about && <p className="about">{sg.about}</p>}
           </div>
           <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => addS('done')}>Already seen</button></div>
@@ -142,7 +142,7 @@ function Play({ i, mine }: { i: Item; mine: string[] }) {
   const o = streamable(i.watch?.opts, mine)[0]
   return (
     <div className="facts center">
-      <PlayBtn i={i} mine={mine} big />
+      <PlayBtn i={i} mine={mine} />
       <a className="mini" href={ytTrailer(i)} target="_blank" rel="noopener noreferrer">Trailer</a>
     </div>
   )
