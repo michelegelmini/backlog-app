@@ -543,3 +543,7 @@ body.gaming{overflow:hidden}
 .game.moving .gtr{opacity:.85}
 .game .gmedia,.game.moving .gmedia{height:clamp(200px,40vh,540px);--mh:clamp(200px,40vh,540px)}
 .game .gacts{justify-content:flex-start}
+.game .gcov:not(.none),.game.moving .gcov:not(.none){height:calc(100% - env(safe-area-inset-top) - 20px)}
+.game .gabout.clamp{overflow:hidden}
+/* ▶ "Watch on Netflix" riconoscibile anche sul fondo nero del minigioco */
+.game .play.big.svc-netflix,.game .play.big.svc-prime,.game .play.big.svc-apple{box-shadow:inset 0 0 0 1.5px #fff5}
