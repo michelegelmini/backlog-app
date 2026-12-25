@@ -151,6 +151,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
                 const before = i.seasons!.slice(0, k).reduce((a, b) => a + b, 0)
                 const seen = Math.max(0, Math.min(n, (i.ep?.seen ?? 0) - before))
                 // tocco su una stagione: visti fino alla fine di quella (di nuovo: fino all'inizio)
+                if (!n) return null // stagioni vuote per la numerazione di TVmaze (es. speciali)
                 return <button key={k} className="season" onClick={() => set({ ep: { ...i.ep, seen: seen === n ? before : before + n } })} aria-label={`Season ${k + 1}: ${seen} of ${n} seen`}>
                   <span className="sk">S{k + 1}</span><span className="bar"><span style={{ width: `${(seen / Math.max(1, n)) * 100}%` }} /></span><span className="sc">{seen}/{n}</span>
                 </button>
