@@ -16,7 +16,7 @@ const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['m
 const WATCHF: Partial<Record<Filter, string>> = { backlog: 'To watch', playing: 'Watching', done: 'Watched', hidden: 'Hidden' }
 const inFilter = (i: Item, f: Filter) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : f === 'tosort' ? !!i.ext?.toSort : f === 'hidden' ? i.status === 'hidden' && !i.ext?.toSort : i.status === f)
 
-export function Library({ items, sec, open, triage, alerts = [], clearAlerts, follow = [], setFollow }: { follow?: string[]; setFollow?: (f: string[]) => void; items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string; text?: string }[]; clearAlerts?: () => void }) {
+export function Library({ items, sec, open, triage, alerts = [], clearAlerts, follow = [], setFollow, openId }: { openId?: (id: string) => void; follow?: string[]; setFollow?: (f: string[]) => void; items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string; text?: string }[]; clearAlerts?: () => void }) {
   const [f, setF] = useState<Filter>('all')
   const [plat, setPlat] = useState<Family | 'any'>('any')
   const [genre, setGenre] = useState('any')
@@ -65,7 +65,7 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts, fo
       )}
       {alerts.length > 0 && (
         <div className="banner">
-          <span><strong>New for you</strong>{alerts.slice(0, 3).map((a) => <span key={a.id + a.service + (a.text ?? '')} className="small">{a.text ? a.text : <><a href={a.link} target="_blank" rel="noopener noreferrer">{a.title}</a> is now on {a.service}</>}</span>)}</span>
+          <span><strong>New for you</strong>{alerts.slice(0, 3).map((a) => <button key={a.id + a.service + (a.text ?? '')} className="alink small" onClick={() => (openId ? openId(a.id) : items[a.id] && open(items[a.id]))}>{a.text ? a.text : <><b>{a.title}</b> is now on {a.service}</>} ›</button>)}</span>
           {clearAlerts && <button className="pill soft" onClick={clearAlerts}>OK</button>}
         </div>
       )}

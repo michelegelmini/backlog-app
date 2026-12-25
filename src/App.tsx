@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, isDemo, setSyncKey, useBacklog } from './store'
 import { Icon, setMine, TrailerHost } from './ui'
-import { isNative, nativePushEnable } from './native'
+import { isNative, nativePendingItem, nativePushEnable } from './native'
 import { AddSheet } from './views/AddSheet'
 import { ItemSheet } from './views/ItemSheet'
 import { Library } from './views/Library'
@@ -42,6 +42,14 @@ export default function App() {
   const [adding, setAdding] = useState(false)
   const items = useMemo(() => Object.fromEntries(Object.entries(s.items).filter(([, i]) => !i.deleted)), [s.items])
   const open = openId ? items[openId] : null
+  // avviso toccato (app per iPhone e Mac): si apre la scheda del titolo, nella sua sezione
+  const openItem = (id: string) => { setSettings(false); setTab(id.startsWith('game') || /^(steam|psn)/.test(id) ? 'games' : 'watch'); setOpenId(id); pull() }
+  useEffect(() => {
+    const h = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (typeof id === 'string') openItem(id) }
+    addEventListener('backlog-open', h)
+    nativePendingItem().then((id) => { if (id) openItem(id) })
+    return () => removeEventListener('backlog-open', h)
+  }, [])
   // "N" (e ⌘N nell'app per Mac) apre l'aggiunta di un titolo, se non si sta scrivendo
   // app vera: a ogni avvio si aggiorna il token delle notifiche (Apple può cambiarlo)
   useEffect(() => {
@@ -106,7 +114,7 @@ export default function App() {
               </div>
             )}
             {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} save={save} />}
-            {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} follow={s.st.sagaWatch ?? []} setFollow={(f) => { call('/api/state/settings', { st: { sagaWatch: f } }).then(pull).catch(() => {}) }} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
+            {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} openId={openItem} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} follow={s.st.sagaWatch ?? []} setFollow={(f) => { call('/api/state/settings', { st: { sagaWatch: f } }).then(pull).catch(() => {}) }} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
             {tab === 'games' && cur === 'discover' && <Triage inline items={items} save={(i) => save(i)} />}
             {tab === 'watch' && cur === 'discover' && <WatchDiscover items={items} save={save} mine={s.st.services ?? []} />}
             {tab !== 'wrap' && cur === 'stats' && <Stats items={secItems} snaps={s.snaps} sec={tab} />}

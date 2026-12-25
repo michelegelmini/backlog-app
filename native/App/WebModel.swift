@@ -36,6 +36,9 @@ final class WebModel: NSObject, ObservableObject {
         webView.scrollView.backgroundColor = Self.background
         webView.scrollView.contentInsetAdjustmentBehavior = .never // i margini li gestisce il CSS (safe-area-inset)
         #endif
+        NotificationCenter.default.addObserver(forName: .backlogOpenItem, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.openPendingItem() }
+        }
         #if DEBUG
         SelfTest.start(self)
         #else
@@ -53,6 +56,16 @@ final class WebModel: NSObject, ObservableObject {
         return UIColor { $0.userInterfaceStyle == .dark ? dark : light }
         #endif
     }()
+
+    /// apre nell'app web la scheda del titolo dell'avviso toccato
+    func openPendingItem() {
+        guard let id = Push.shared.pendingItem else { return }
+        let js = "window.dispatchEvent(new CustomEvent('backlog-open', { detail: \(String(reflecting: id)) })); 0"
+        webView.evaluateJavaScript(js) { result, _ in
+            // se la pagina non è ancora pronta, resta in attesa: la chiede lei all'avvio (pendingItem)
+            if result != nil { Task { @MainActor in if Push.shared.pendingItem == id { Push.shared.pendingItem = nil } } }
+        }
+    }
 
     /// ⌘N: riusa la scorciatoia "N" dell'app web (aggiungi un titolo)
     func addTitle() {
@@ -74,6 +87,10 @@ extension WebModel: WKScriptMessageHandlerWithReply {
                 return (NSNull(), nil)
             case "pushEnable":
                 return (try await Push.shared.enable(), nil)
+            case "pendingItem":
+                let id = Push.shared.pendingItem
+                Push.shared.pendingItem = nil
+                return (id ?? NSNull(), nil)
             default:
                 return (nil, "Unknown request")
             }

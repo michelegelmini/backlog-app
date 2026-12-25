@@ -18,7 +18,7 @@ async function jwt({ p8, keyId, teamId }) {
 
 /** Manda un avviso a tutti i dispositivi. keys: chiavi per ambiente (development = build col cavo, production = TestFlight/App Store, both).
  *  Restituisce i token da togliere (app disinstallata) e gli errori */
-export async function push(keys, devices, { title, body, link }) {
+export async function push(keys, devices, { title, body, link, item }) {
   const list = Array.isArray(keys) ? keys : [{ ...keys, env: 'both' }]
   const auths = {}
   const gone = [], errors = [], log = []
@@ -29,7 +29,7 @@ export async function push(keys, devices, { title, body, link }) {
     const r = await fetch(`${HOST[d.env] ?? HOST.production}/3/device/${d.token}`, {
       method: 'POST',
       headers: { authorization: auth, 'apns-topic': d.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' },
-      body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...(link ? { link } : {}) }),
+      body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...(item ? { item } : link ? { link } : {}) }),
     })
     log.push(`${d.platform}/${d.env}: ${r.status}${r.headers.get('apns-id') ? ' ' + r.headers.get('apns-id').slice(0, 8) : ''}`)
     if (r.ok) continue

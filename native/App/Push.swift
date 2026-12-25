@@ -6,6 +6,8 @@ import UserNotifications
 @MainActor
 final class Push: NSObject {
     static let shared = Push()
+    /// titolo da aprire toccando un avviso (l'app web lo chiede all'avvio, o lo riceve subito se è già aperta)
+    var pendingItem: String?
     private var waiting: CheckedContinuation<Data, Error>?
     private var center: UNUserNotificationCenter { .current() }
 
@@ -52,12 +54,20 @@ final class Push: NSObject {
     }
 }
 
+extension Notification.Name { static let backlogOpenItem = Notification.Name("backlogOpenItem") }
+
 extension Push: UNUserNotificationCenterDelegate {
     // toccando l'avviso si apre il link (es. il film su Netflix)
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        let link = response.notification.request.content.userInfo["link"] as? String
+        let info = response.notification.request.content.userInfo
+        let link = info["link"] as? String
+        let item = info["item"] as? String
         Task { @MainActor in
-            if let link, let url = URL(string: link), url.scheme == "https" {
+            // avviso di un titolo: si apre la sua scheda dentro l'app (Michele, 25/12), non il sito del servizio
+            if let item, item.range(of: "^[A-Za-z0-9_.-]{1,100}$", options: .regularExpression) != nil {
+                Push.shared.pendingItem = item
+                NotificationCenter.default.post(name: .backlogOpenItem, object: item)
+            } else if let link, let url = URL(string: link), url.scheme == "https" {
                 #if os(macOS)
                 NSWorkspace.shared.open(url)
                 #else

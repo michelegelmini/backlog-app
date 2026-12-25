@@ -227,7 +227,7 @@ export class BacklogState extends DurableObject {
     if (alerts.length) {
       const st2 = (await this.ctx.storage.get('st')) ?? {}
       await this.ctx.storage.put('st', { ...st2, alerts: [...alerts, ...(st2.alerts ?? [])].slice(0, 30) })
-      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
+      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', item: a.id }).catch(() => {})
     }
     return { checked: Object.keys(patch).length, alerts }
   }
@@ -250,7 +250,7 @@ export class BacklogState extends DurableObject {
     }
     await this.putItems(put)
     await this.ctx.storage.put('st', { ...st, sagaAt: today(), alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
-    for (const a of alerts) await this.notify({ title: a.text, body: 'Added to your wishlist.', link: '' }).catch(() => {})
+    for (const a of alerts) await this.notify({ title: a.text, body: 'Added to your wishlist.', item: a.id }).catch(() => {})
     return { added: alerts.length }
   }
 
@@ -296,7 +296,7 @@ export class BacklogState extends DurableObject {
     if (alerts.length) {
       const st2 = (await this.ctx.storage.get('st')) ?? {}
       await this.ctx.storage.put('st', { ...st2, alerts: [...alerts, ...(st2.alerts ?? [])].slice(0, 30) })
-      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
+      for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', item: a.id }).catch(() => {})
     }
     return { checked: Object.keys(put).length, alerts: alerts.length, left: Math.max(0, todo.length - Object.keys(put).length) }
   }
@@ -310,7 +310,7 @@ export class BacklogState extends DurableObject {
     await this.putItems(patch)
     if (alerts.length) {
       await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
-      for (const a of alerts) await this.notify({ title: a.text, body: 'Tap to open Backlog.', link: '' }).catch(() => {})
+      for (const a of alerts) await this.notify({ title: a.text, body: 'Tap to open it.', item: a.id }).catch(() => {})
     }
     return { updated: Object.keys(patch).length, alerts: alerts.length }
   }
