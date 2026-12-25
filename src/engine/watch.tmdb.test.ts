@@ -17,7 +17,8 @@ describe('disponibilità da TMDB', () => {
     expect(r[0].link).toContain('netflix.com')
     expect(r[1].link).toContain('themoviedb.org')
   })
-  it('se TMDB non lo vede più in abbonamento, sparisce', () => {
-    expect(mergeTmdb([{ service: 'netflix', name: 'Netflix', type: 'subscription', link: 'https://www.netflix.com/title/1' }], {}, 'p')).toEqual([])
+  it('un link diretto confermato non sparisce se TMDB non lo elenca; una pagina sì', () => {
+    expect(mergeTmdb([{ service: 'disney', name: 'Disney+', type: 'subscription', link: 'https://www.disneyplus.com/x' }], {}, 'p')).toHaveLength(1)
+    expect(mergeTmdb([{ service: 'disney', name: 'Disney+', type: 'subscription', link: 'https://www.themoviedb.org/tv/1/watch' }], {}, 'p')).toEqual([])
   })
 })

@@ -98,7 +98,10 @@ export function mergeTmdb(old: WatchOpt[] = [], prov: { flatrate?: TmdbProv[]; f
   }
   for (const p of prov.flatrate ?? []) add(p, 'subscription')
   for (const p of [...(prov.free ?? []), ...(prov.ads ?? [])]) add(p, 'free')
-  return [...out, ...old.filter((o) => !STREAM_TYPES.includes(o.type))]
+  // i link diretti già confermati da Streaming Availability non si tolgono solo perché TMDB non li elenca (dati a volte incompleti):
+  // li toglie Streaming Availability stesso, quando /changes segnala che il titolo è uscito dal catalogo
+  const kept = old.filter((o) => STREAM_TYPES.includes(o.type) && !pageOnly(o) && !seen.has(o.service + o.type))
+  return [...out, ...kept, ...old.filter((o) => !STREAM_TYPES.includes(o.type))]
 }
 /** Il link è solo la pagina del titolo (manca quello diretto) */
 export const pageOnly = (o: WatchOpt) => o.link.includes('themoviedb.org')
