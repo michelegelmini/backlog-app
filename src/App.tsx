@@ -45,7 +45,7 @@ export default function App() {
   // avviso toccato (app per iPhone e Mac): si apre la scheda del titolo, nella sua sezione
   const openItem = (id: string) => { setSettings(false); setTab(id.startsWith('game') || /^(steam|psn)/.test(id) ? 'games' : 'watch'); setOpenId(id); pull() }
   useEffect(() => {
-    const h = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (typeof id === 'string') openItem(id) }
+    const h = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (typeof id === 'string') { e.preventDefault(); openItem(id) } }
     addEventListener('backlog-open', h)
     nativePendingItem().then((id) => { if (id) openItem(id) })
     return () => removeEventListener('backlog-open', h)

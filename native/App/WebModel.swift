@@ -60,10 +60,11 @@ final class WebModel: NSObject, ObservableObject {
     /// apre nell'app web la scheda del titolo dell'avviso toccato
     func openPendingItem() {
         guard let id = Push.shared.pendingItem else { return }
-        let js = "window.dispatchEvent(new CustomEvent('backlog-open', { detail: \(String(reflecting: id)) })); 0"
+        // true solo se la pagina ha ricevuto l'avviso (chiama preventDefault)
+        let js = "!window.dispatchEvent(new CustomEvent('backlog-open', { cancelable: true, detail: \(String(reflecting: id)) }))"
         webView.evaluateJavaScript(js) { result, _ in
             // se la pagina non è ancora pronta, resta in attesa: la chiede lei all'avvio (pendingItem)
-            if result != nil { Task { @MainActor in if Push.shared.pendingItem == id { Push.shared.pendingItem = nil } } }
+            if result as? Bool == true { Task { @MainActor in if Push.shared.pendingItem == id { Push.shared.pendingItem = nil } } }
         }
     }
 
