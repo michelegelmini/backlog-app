@@ -112,6 +112,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/alerts/clear' && request.method === 'POST') { await s.clearAlerts(); return Response.json({ ok: true }) }
     if (pathname === '/api/genres' && request.method === 'POST') return Response.json(await s.genres(20))
     if (pathname === '/api/snaps/backdate' && request.method === 'POST') return Response.json(await s.backdate(String(body.date ?? '')))
+    if (pathname === '/api/sagas' && request.method === 'POST') return Response.json(await s.sagas(body.rules))
     if (pathname === '/api/watch/info' && request.method === 'POST') return Response.json(await s.watchInfo(Math.min(40, Number(body.max) || 15)))
     if (pathname === '/api/runtimes' && request.method === 'POST') return Response.json(await s.runtimes(Math.min(60, Number(body.max) || 25)))
     if (pathname === '/api/covers' && request.method === 'POST') return Response.json(await s.covers(10, !!body.force))

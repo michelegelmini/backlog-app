@@ -60,7 +60,7 @@ export default function App() {
   const touch = useRef<{ x: number; y: number; t: number } | null>(null)
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
-    touch.current = el.closest('.shelf, .chips, .tcard, .seg, input, select, textarea, .grip, .tools, video, .wrapcard') || e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
+    touch.current = el.closest('.shelf, .sagas, .chips, .tcard, .seg, input, select, textarea, .grip, .tools, video, .wrapcard') || e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const t0 = touch.current; touch.current = null

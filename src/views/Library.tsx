@@ -5,6 +5,7 @@ import { family, FAMILY_NAME, type Family } from '../engine/stats'
 import type { Item } from '../engine/types'
 import { Cover, fam, hours, Icon, playingWord, where } from '../ui'
 import { inSection, type Section } from './UpNext'
+import { SAGAS } from '../engine/sagas'
 
 type Filter = 'all' | 'backlog' | 'maybe' | 'endless' | 'never' | 'playing' | 'done' | 'dropped' | 'wishlist' | 'hidden'
 type Sort = 'title' | 'hours' | 'recent'
@@ -16,22 +17,43 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
   const [genre, setGenre] = useState('any')
   const [sort, setSort] = useState<Sort>('title')
   const [q, setQ] = useState('')
+  const [saga, setSaga] = useState<string | null>(null)
   const all = useMemo(() => Object.values(items).filter((i) => inSection(sec, i)), [items, sec])
 
   const toSort = all.filter(untriaged).length
   const nq = normTitle(q)
   const grid = all
+    .filter((i) => !saga || i.sagas?.includes(saga))
     .filter((i) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : i.status === f))
     .filter((i) => plat === 'any' || (i.kind === 'game' && family(i.platform) === plat))
     .filter((i) => genre === 'any' || i.genres?.includes(genre))
     .filter((i) => !nq || normTitle(i.title).includes(nq))
-    .sort((a, b) => (sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
+    .sort((a, b) => saga ? (a.year ?? 0) - (b.year ?? 0) : (sort === 'hours' ? (b.minutes ?? 0) - (a.minutes ?? 0) : sort === 'recent' ? (b.finishedAt ?? b.lastPlayed ?? b.addedAt).localeCompare(a.finishedAt ?? a.lastPlayed ?? a.addedAt) : a.title.localeCompare(b.title)))
   const count = (x: Filter) => all.filter((i) => (x === 'all' ? i.status !== 'hidden' : x === 'never' ? neverOpened(i) : i.status === x)).length
   const plats = [...new Set(all.filter((i) => i.kind === 'game').map((i) => family(i.platform)))]
   const genres = [...new Set(all.flatMap((i) => i.genres ?? []))].sort()
 
+  // saghe presenti nella libreria, con quanti titoli sono già visti
+  const sagas = sec === 'watch' ? SAGAS.map((s) => { const l = all.filter((i) => i.sagas?.includes(s.id)); return { ...s, n: l.length, seen: l.filter((i) => i.status === 'done').length } }).filter((s) => s.n) : []
+  const cur = sagas.find((s) => s.id === saga)
+
   return (
     <>
+      {sagas.length > 0 && (
+        <section>
+          <h2>Collections</h2>
+          <div className="sagas">
+            {sagas.map((s) => (
+              <button key={s.id} className="saga" aria-pressed={saga === s.id} onClick={() => setSaga(saga === s.id ? null : s.id)}>
+                <span className="t">{s.name}</span>
+                <span className="muted small">{s.seen}/{s.n} seen</span>
+                <i style={{ width: `${(s.seen / s.n) * 100}%` }} />
+              </button>
+            ))}
+          </div>
+          {cur && <p className="muted small">{cur.name}, in release order. <button className="textbtn small" onClick={() => setSaga(null)}>Show everything</button></p>}
+        </section>
+      )}
       {alerts.length > 0 && (
         <div className="banner">
           <span><strong>New on your services</strong>{alerts.slice(0, 3).map((a) => <span key={a.id + a.service} className="small"><a href={a.link} target="_blank" rel="noopener noreferrer">{a.title}</a> is now on {a.service}</span>)}</span>

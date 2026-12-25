@@ -24,6 +24,7 @@ export interface Item {
   modes?: string[] // categorie dello Store di Steam (Single-player, Online PvP…)
   reviews?: { desc: string; pct: number; n: number; src: string } // valutazione degli utenti (Steam)
   stags?: string[] // tag degli utenti di Steam (SteamSpy), per l'avviso horror
+  sagas?: string[] // saghe (Collections) di film e serie, id in src/engine/sagas.ts
   fun?: boolean // con status endless: "Just for fun" (cazzeggio)
   rating?: number // 1–10
   notes?: string

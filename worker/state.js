@@ -6,6 +6,7 @@ import { extra, watchAutoLink, watchCheck, watchInfo, watchShow } from './stream
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
+import { planSagas } from '../src/engine/sagas'
 import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -98,6 +99,14 @@ export class BacklogState extends DurableObject {
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
     return { done: Object.values(patch).filter((v) => v.cover).length, tried: Object.keys(patch).length, left }
+  }
+
+  // saghe: aggiunge i titoli mancanti e segna la saga su quelli presenti (regole dell'utente: cosa ha già visto)
+  async sagas(rules) {
+    const put = planSagas(await this.items(), rules ?? {}, today())
+    const patch = Object.fromEntries(put.map((i) => [i.id, i]))
+    await this.putItems(patch)
+    return { saved: put.length, added: put.filter((i) => i.id.includes('-s-')).length }
   }
 
   async runtimes(max) {
