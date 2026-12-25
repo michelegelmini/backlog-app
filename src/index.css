@@ -493,3 +493,12 @@ body.gaming{overflow:hidden}
 .gacts>*{margin:0!important;height:38px!important;box-sizing:border-box;align-self:center;vertical-align:middle;line-height:1}
 .game .play.off{opacity:1;filter:none;background:#ffffff1f!important;color:#fffc}
 .game .play.off .glyph{color:#fffc}
+/* quando parte il trailer: video intero in 16:9 in alto, descrizione completa sotto (Michele, 25/12) */
+.gtop{gap:8px}.gtop .gcount{margin-left:auto}
+.game.moving .gmedia{flex:none;width:100%;aspect-ratio:16/9;min-height:0;margin-top:calc(env(safe-area-inset-top) + 56px);background:#000}
+.game.moving .gcov{opacity:0;transition:opacity .6s}
+.game.moving .gyt iframe{left:0;top:0;width:100%;height:100%;transform:none}
+.game.moving .gvid{object-fit:contain}
+.game.moving .gshield{background:none}
+.game.moving .ginfo{margin-top:0;padding-top:14px;background:none;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+@media (min-aspect-ratio:1/1){.game.moving .gmedia{width:auto;height:58%;margin-left:auto;margin-right:auto}}

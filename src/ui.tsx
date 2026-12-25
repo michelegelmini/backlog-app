@@ -134,7 +134,7 @@ export async function findTrailer(q: TQ): Promise<string | null> {
   ytCache.set(k, v)
   return v
 }
-export const playerUrl = (v: string, bg = false) => `${server()}/api/player?v=${v}${bg ? '&bg=1' : ''}`
+export const playerUrl = (v: string, bg = false, sound = false) => `${server()}/api/player?v=${v}${bg ? '&bg=1' : ''}${bg && sound ? '&m=0' : ''}`
 export type { TQ }
 
 export function TrailerBtn({ q, className = 'mini', label = 'Trailer' }: { q: TQ; className?: string; label?: string }) {

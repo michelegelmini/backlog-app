@@ -88,3 +88,4 @@
 - (25/12) Library: titoli visti/finiti con copertina piena e spunta verde; da vedere/da giocare (backlog, wishlist, maybe, never, hidden, dropped) spenti. In corso: pieni senza spunta.
 - (25/12) Ogni ▶ che porta a una piattaforma (scheda, Up next, Discover) usa i colori del servizio.
 - (25/12) Discover (film, serie, giochi) è un minigioco a tutto schermo che si apre con Play: titolo grande in alto, copertina che dopo 3 s diventa il trailer muto in loop (video Steam o YouTube), info sul gradiente nero, ✕ / ? / ♥ in basso. Lo swipe vale solo dentro il gioco; fuori cambia scheda. 🔊 Trailer apre il trailer con l'audio.
+- (25/12) Minigioco: quando parte il trailer il video si vede intero in 16:9 in alto e la descrizione completa sotto. Audio del trailer acceso di serie nell'app (🔊/🔇 in alto, ricordato); nel browser parte muto perché l'audio automatico è bloccato.

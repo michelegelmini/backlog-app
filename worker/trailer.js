@@ -39,7 +39,7 @@ export function player(url) {
   const v = url.searchParams.get('v') ?? ''
   if (!ID.test(v)) return new Response('Bad video', { status: 400 })
   // bg=1: sfondo del minigioco Discover, muto, senza comandi, in loop
-  const q = url.searchParams.get('bg') === '1' ? `autoplay=1&mute=1&controls=0&loop=1&playlist=${v}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1` : 'autoplay=1&playsinline=1&rel=0&modestbranding=1'
+  const q = url.searchParams.get('bg') === '1' ? `autoplay=1&mute=${url.searchParams.get('m') === '0' ? 0 : 1}&controls=0&loop=1&playlist=${v}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1` : 'autoplay=1&playsinline=1&rel=0&modestbranding=1'
   const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trailer</title>
 <style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style>
 <iframe src="https://www.youtube-nocookie.com/embed/${v}?${q}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
