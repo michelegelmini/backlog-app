@@ -228,7 +228,7 @@ const SV = {
   list: svg('M5 7h14M5 12h14M5 17h9'),
 }
 
-type Ep = { s: number; e: number; name: string; date: string }
+type Ep = { s: number; e: number; name: string; date: string; img?: string }
 type EpLink = { service: string; name: string; type: string; link: string }
 const epCache = new Map<string, { list: Ep[]; links: Record<string, EpLink[]>; wait?: boolean }>()
 
@@ -262,13 +262,14 @@ function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; 
                     <div className="eptools">
                       <button className="mini" onClick={() => set(setSeason(i, sn, seen < n))}>{seen < n ? 'Mark season watched' : 'Mark season unwatched'}</button>
                     </div>
-                    {(eps.length ? eps : Array.from({ length: n }, (_, e) => ({ s: sn, e: e + 1, name: '', date: '' }))).filter((x) => x.e <= n).map((x) => {
+                    {(eps.length ? eps : Array.from({ length: n }, (_, e): Ep => ({ s: sn, e: e + 1, name: '', date: '' }))).filter((x) => x.e <= n).map((x) => {
                       const done = isSeen(i, sn, x.e)
                       const links = data?.links[`${sn}-${x.e}`] ?? []
                       const best = links.find((o) => o.type === 'free' || (o.type === 'subscription' && mine.includes(o.service))) ?? links[0]
                       return (
                         <div key={x.e} className={`ep ${done ? 'on' : ''}`}>
                           <button className="epck" aria-pressed={done} aria-label={`Episode ${x.e} ${done ? 'watched' : 'not watched'}`} onClick={() => set(toggleEp(i, sn, x.e))}>{done ? '✓' : ''}</button>
+                          {safe(x.img) ? <img className="epimg" src={safe(x.img)} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden' }} /> : <span className="epimg none" />}
                           <span className="ept"><b>E{x.e}</b> {x.name}<span className="muted small">{x.date ? ` · ${x.date}` : ''}</span></span>
                           {!best && data?.wait && <span className="hglass" title="Direct link paused: the daily limit of the streaming service is used up. It unlocks by itself in the next days.">⏳</span>}
                           {best && <a className={`play svc-${best.service}${(best.type === 'subscription' && mine.includes(best.service)) || best.type === 'free' ? '' : ' off'}`} href={best.link} target="_blank" rel="noopener noreferrer" aria-label={`Watch episode ${x.e} on ${best.name}`}><span className="glyph">▶</span></a>}

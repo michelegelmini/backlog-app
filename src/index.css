@@ -559,3 +559,8 @@ body.gaming{overflow:hidden}
 .atvs li input{flex:1;min-width:0}
 .atvpair{display:flex;flex-direction:column;gap:8px;margin:8px 0}
 .atvpair input{font-size:16px}
+/* episodi con l'anteprima (immagine TVmaze, gratis) */
+.ep{grid-template-columns:30px 96px 1fr auto}
+.epimg{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:var(--bg3);display:block}
+.ep.on .epimg{opacity:.55}
+.ept{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

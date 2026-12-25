@@ -271,7 +271,7 @@ export class BacklogState extends DurableObject {
     if (!i || i.kind !== 'series' || !i.ext?.tvmazeId) return { list: [], links: {} }
     const c = (await this.ctx.storage.get('eps:' + id)) ?? {}
     const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), month = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
-    if (!c.list || !c.at || c.at < week) { c.list = await episodeList(i.ext.tvmazeId); c.at = today() }
+    if (!c.list || !c.at || c.at < week || c.v !== 2) { c.list = await episodeList(i.ext.tvmazeId); c.at = today(); c.v = 2 } // v2: con le immagini degli episodi
     const key = await this.secret('motnKey')
     if (key && i.ext?.motnId && (!c.linksAt || c.linksAt < month) && (await this.motnAllow(1))) {
       try { c.links = await episodeLinks(key, i.ext.motnId); c.linksAt = today(); await this.motnUse(1, false) } catch (e) { console.log('episode links', e.message) }

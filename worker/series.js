@@ -45,5 +45,5 @@ export async function fillShows(items, max, today) {
 export async function episodeList(tvmazeId) {
   const r = await fetch(`${API}/shows/${tvmazeId}/episodes`, { headers: { 'user-agent': 'Backlog personal app' } })
   if (!r.ok) throw new Error('TVmaze HTTP ' + r.status)
-  return (await r.json()).filter((e) => e.number != null && e.season).map((e) => ({ s: e.season, e: e.number, name: String(e.name ?? '').slice(0, 120), date: e.airdate || '' }))
+  return (await r.json()).filter((e) => e.number != null && e.season).map((e) => ({ s: e.season, e: e.number, name: String(e.name ?? '').slice(0, 120), date: e.airdate || '', ...(/^https:\/\//.test(e.image?.medium ?? '') ? { img: e.image.medium } : {}) }))
 }
