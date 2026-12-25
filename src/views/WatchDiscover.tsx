@@ -8,7 +8,8 @@ import { call, isDemo } from '../store'
 import { Cover, safe, Seg, ytTrailer } from '../ui'
 import { metaOf } from './WatchRow'
 
-type Mode = 'prioritize' | 'foryou'
+// "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
+type Mode = 'prioritize' | 'foryou' | 'sort'
 interface Sugg { tmdbId: number; kind: 'film' | 'series'; title: string; year?: number; about?: string; cover?: string; because: string[] }
 
 function useSwipe(onRight: () => void, onLeft: () => void) {
@@ -31,7 +32,8 @@ function useSwipe(onRight: () => void, onLeft: () => void) {
 }
 
 export function WatchDiscover({ items, save, mine }: { items: Record<string, Item>; save: (...i: Item[]) => void; mine: string[] }) {
-  const [mode, setMode] = useState<Mode>('prioritize')
+  const pending = useMemo(() => Object.values(items).filter((i) => i.kind !== 'game' && i.ext?.toSort).sort((a, b) => a.title.localeCompare(b.title)), [items])
+  const [mode, setMode] = useState<Mode>(() => (pending.length ? 'sort' : 'prioritize'))
   const [done, setDone] = useState<string[]>([])
   const [sugg, setSugg] = useState<Sugg[] | null>(null)
   const [err, setErr] = useState('')
@@ -45,12 +47,18 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
     .sort((a, b) => Number(!!streamable(b.watch?.opts).length) - Number(!!streamable(a.watch?.opts).length) || a.title.localeCompare(b.title)), [mode]) // ferma durante la sessione
   const leftW = wish.filter((i) => !done.includes(i.id))
   const leftS = (sugg ?? []).filter((s) => !done.includes('t' + s.tmdbId))
-  const cur = mode === 'prioritize' ? leftW[0] : undefined
+  const cur = mode === 'prioritize' ? leftW[0] : mode === 'sort' ? pending[0] : undefined
   const sg = mode === 'foryou' ? leftS[0] : undefined
   const queueMax = Math.max(0, ...Object.values(items).map((x) => x.queue ?? 0))
   const t = Date.now()
 
   const soon = () => { if (cur) { save({ ...cur, queue: queueMax + 1, t }); setDone((d) => [...d, cur.id]) } }
+  const decide = (status: Item['status']) => {
+    if (!cur) return
+    const ext = { ...cur.ext }; delete ext.toSort
+    save({ ...cur, status, statusByUser: true, ext, t })
+    if (status === 'backlog' && !cur.watch && !isDemo()) setTimeout(() => { call('/api/watch/auto', {}).catch(() => {}) }, 2000)
+  }
   const later = () => { if (cur) { save({ ...cur, ext: { ...cur.ext, later: today() }, t }); setDone((d) => [...d, cur.id]) } }
   const addS = (status: Item['status']) => {
     if (!sg) return
@@ -60,12 +68,31 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
     // in wishlist: collegamento allo streaming poco dopo
     if (status === 'backlog' && !isDemo()) setTimeout(() => { call('/api/watch/auto', {}).catch(() => {}) }, 2000)
   }
-  const sw = useSwipe(mode === 'prioritize' ? soon : () => addS('backlog'), mode === 'prioritize' ? later : () => addS('hidden'))
+  const sw = useSwipe(mode === 'prioritize' ? soon : mode === 'sort' ? () => decide('backlog') : () => addS('backlog'), mode === 'prioritize' ? later : mode === 'sort' ? () => decide('hidden') : () => addS('hidden'))
   const style = { transform: sw.dx ? `translateX(${sw.dx}px) rotate(${sw.dx / 25}deg)` : undefined, transition: sw.dx ? 'none' : 'transform .2s' }
 
   return (
     <div className="discover">
-      <Seg label="Mode" value={mode} onChange={(m) => { setMode(m); setDone([]) }} options={[['prioritize', `Prioritize ${wish.length || ''}`], ['foryou', 'For you']]} />
+      <Seg label="Mode" value={mode} onChange={(m) => { setMode(m); setDone([]) }} options={[...(pending.length ? [['sort', `To sort ${pending.length}`] as [Mode, string]] : []), ['prioritize', `Prioritize ${wish.length || ''}`], ['foryou', 'For you']]} />
+      {mode === 'sort' && (cur ? (
+        <div className="triage">
+          <p className="muted small">{pending.length} left · swipe right for your wishlist, left if it's not for you</p>
+          <div key={cur.id} className="tcard" {...sw.bind} style={style}>
+            {sw.dx > 30 && <span className="stamp yes">WISHLIST</span>}
+            {sw.dx < -30 && <span className="stamp no">NOT FOR ME</span>}
+            <Cover i={cur} size="l" />
+            <span className="meta muted small">{metaOf(cur)}</span>
+            <h3>{cur.title}</h3>
+            <Play i={cur} mine={mine} />
+            {cur.about && <p className="about">{cur.about}</p>}
+          </div>
+          <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => decide('done')}>Already seen</button></div>
+          <div className="big3 two">
+            <button className="b3 no" onClick={() => decide('hidden')}><span>✕</span>Not for me</button>
+            <button className="b3 yes" onClick={() => decide('backlog')}><span>♥</span>Wishlist</button>
+          </div>
+        </div>
+      ) : <p className="pad">All sorted.</p>)}
       {mode === 'prioritize' && (cur ? (
         <div className="triage">
           <p className="muted small">{leftW.length} left · swipe right to watch soon, left for later</p>

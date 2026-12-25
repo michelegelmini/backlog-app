@@ -76,6 +76,7 @@ export default function App() {
     if (k >= 0 && k < list.length) { setSub({ ...sub, [tab]: list[k] }); scrollTo(0, 0) }
   }
   const toSort = Object.values(items).filter((i) => i.kind === 'game' && !i.statusByUser && i.status === 'backlog' && !i.deleted).length
+  const watchSort = Object.values(items).filter((i) => i.kind !== 'game' && i.ext?.toSort).length
 
   return (
     <>
@@ -92,7 +93,7 @@ export default function App() {
           <>
             {tab !== 'wrap' && (
               <div className="seg subs" role="tablist" aria-label="Section">
-                {SUBS[tab].map(([v, l]) => <button key={v} role="tab" aria-selected={cur === v} aria-pressed={cur === v} onClick={() => { setSub({ ...sub, [tab]: v }); scrollTo(0, 0) }}>{l}{v === 'discover' && tab === 'games' && toSort ? <span className="c"> {toSort}</span> : null}</button>)}
+                {SUBS[tab].map(([v, l]) => <button key={v} role="tab" aria-selected={cur === v} aria-pressed={cur === v} onClick={() => { setSub({ ...sub, [tab]: v }); scrollTo(0, 0) }}>{l}{v === 'discover' && (tab === 'games' ? toSort : watchSort) ? <span className="c"> {tab === 'games' ? toSort : watchSort}</span> : null}</button>)}
               </div>
             )}
             {tab !== 'wrap' && !Object.keys(items).length && (
