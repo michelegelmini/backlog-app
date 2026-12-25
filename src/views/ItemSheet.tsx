@@ -6,6 +6,8 @@ import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
 import { togAdd, togHas, togRemove, useTogether, newList } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
+import { isSeen, seasonSeen, setSeason, toggleEp } from '../engine/series'
+import { call, isDemo } from '../store'
 import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where } from '../ui'
 import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
@@ -142,33 +144,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
         <details className="more"><summary>All streaming options</summary><WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} /></details>
       ) : <WhereToWatch item={i} onLinked={(n) => { setI(n); save(n) }} />)}
 
-      {i.kind === 'series' && (
-        <div className="field">
-          <span className="lab">Episodes</span>
-          {i.seasons?.length ? (
-            <div className="seasons" role="group" aria-label="Seasons">
-              {i.seasons.map((n, k) => {
-                const before = i.seasons!.slice(0, k).reduce((a, b) => a + b, 0)
-                const seen = Math.max(0, Math.min(n, (i.ep?.seen ?? 0) - before))
-                // tocco su una stagione: visti fino alla fine di quella (di nuovo: fino all'inizio)
-                if (!n) return null // stagioni vuote per la numerazione di TVmaze (es. speciali)
-                return <button key={k} className="season" onClick={() => set({ ep: { ...i.ep, seen: seen === n ? before : before + n } })} aria-label={`Season ${k + 1}: ${seen} of ${n} seen`}>
-                  <span className="sk">S{k + 1}</span><span className="bar"><span style={{ width: `${(seen / Math.max(1, n)) * 100}%` }} /></span><span className="sc">{seen}/{n}</span>
-                </button>
-              })}
-            </div>
-          ) : null}
-          <div className="stepper">
-            <button aria-label="One episode less" onClick={() => set({ ep: { ...i.ep, seen: Math.max(0, (i.ep?.seen ?? 0) - 1) } })}>−</button>
-            <span>{i.ep?.seen ?? 0}{i.ep?.total ? ` / ${i.ep.total}` : ''}</span>
-            <button aria-label="One episode more" onClick={() => {
-              const seen = Math.min(i.ep?.total ?? Infinity, (i.ep?.seen ?? 0) + 1)
-              set({ ep: { ...i.ep, seen }, ...(i.status === 'backlog' ? { status: 'playing', statusByUser: true, startedAt: i.startedAt ?? today() } : {}) })
-            }}>+</button>
-          </div>
-          {i.next && <span className="muted small">Next episode: S{i.next.s}{i.next.e ? `E${i.next.e}` : ''} on {i.next.date}</span>}
-        </div>
-      )}
+      {i.kind === 'series' && <Episodes i={i} set={set} mine={mine} />}
 
       {i.kind === 'game' && !i.ext?.steamAppId && !i.ext?.psnTitleId && (
         <label className="field"><span className="lab">Hours played</span>
@@ -246,4 +222,64 @@ const SV = {
   plus: svg('M12 5v14M5 12h14'),
   check: svg('M5 12.5l4.5 4.5L19 7.5'),
   list: svg('M5 7h14M5 12h14M5 17h9'),
+}
+
+type Ep = { s: number; e: number; name: string; date: string }
+type EpLink = { service: string; name: string; type: string; link: string }
+const epCache = new Map<string, { list: Ep[]; links: Record<string, EpLink[]> }>()
+
+// episodi della serie: stagioni con la barra, toccando una stagione si apre l'elenco (visto sì/no, link diretto se c'è)
+function Episodes({ i, set, mine }: { i: Item; set: (p: Partial<Item>) => void; mine: string[] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const [data, setData] = useState(epCache.get(i.id) ?? null)
+  const [err, setErr] = useState('')
+  const load = () => {
+    if (data || isDemo()) return
+    call<{ list: Ep[]; links: Record<string, EpLink[]> }>('/api/series/episodes?id=' + encodeURIComponent(i.id))
+      .then((r) => { epCache.set(i.id, r); setData(r) }).catch((e) => setErr((e as Error).message))
+  }
+  const seasons = i.seasons ?? []
+  return (
+    <div className="field">
+      <span className="lab">Episodes <span className="muted small">{i.ep?.seen ?? 0}{i.ep?.total ? ` of ${i.ep.total}` : ''} seen</span></span>
+      {seasons.length ? (
+        <div className="seasons" role="list">
+          {seasons.map((n, k) => {
+            if (!n) return null // stagioni vuote per la numerazione di TVmaze (es. speciali)
+            const sn = k + 1, seen = seasonSeen(i, sn), on = open === sn
+            const eps = data?.list.filter((x) => x.s === sn) ?? []
+            return (
+              <div key={k} role="listitem">
+                <button className="season" aria-expanded={on} onClick={() => { setOpen(on ? null : sn); load() }}>
+                  <span className="sk">S{sn}</span><span className="bar"><span style={{ width: `${(seen / n) * 100}%` }} /></span><span className="sc">{seen}/{n} {on ? '▴' : '▾'}</span>
+                </button>
+                {on && (
+                  <div className="eps">
+                    <div className="eptools">
+                      <button className="mini" onClick={() => set(setSeason(i, sn, seen < n))}>{seen < n ? 'Mark season watched' : 'Mark season unwatched'}</button>
+                    </div>
+                    {(eps.length ? eps : Array.from({ length: n }, (_, e) => ({ s: sn, e: e + 1, name: '', date: '' }))).filter((x) => x.e <= n).map((x) => {
+                      const done = isSeen(i, sn, x.e)
+                      const links = data?.links[`${sn}-${x.e}`] ?? []
+                      const best = links.find((o) => o.type === 'free' || mine.includes(o.service)) ?? links[0]
+                      return (
+                        <div key={x.e} className={`ep ${done ? 'on' : ''}`}>
+                          <button className="epck" aria-pressed={done} aria-label={`Episode ${x.e} ${done ? 'watched' : 'not watched'}`} onClick={() => set(toggleEp(i, sn, x.e))}>{done ? '✓' : ''}</button>
+                          <span className="ept"><b>E{x.e}</b> {x.name}<span className="muted small">{x.date ? ` · ${x.date}` : ''}</span></span>
+                          {best && <a className={`play svc-${best.service}${mine.includes(best.service) || best.type === 'free' ? '' : ' off'}`} href={best.link} target="_blank" rel="noopener noreferrer" aria-label={`Watch episode ${x.e} on ${best.name}`}><span className="glyph">▶</span></a>}
+                        </div>
+                      )
+                    })}
+                    {!data && !err && !isDemo() && <p className="muted small">Loading the episodes…</p>}
+                    {err && <p className="err">{err}</p>}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      ) : <p className="muted small">Episodes arrive tonight.</p>}
+      {i.next && <span className="muted small">Next episode: S{i.next.s}{i.next.e ? `E${i.next.e}` : ''} on {i.next.date}</span>}
+    </div>
+  )
 }

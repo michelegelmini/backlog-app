@@ -36,8 +36,9 @@ export async function watchAutoLink(key, items, max = 10) {
   const now = today()
   const todo = Object.values(items)
     // solo wishlist: i titoli To sort si collegano quando Michele li sceglie (risparmio di richieste, 25/12)
-    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && !i.ext?.toSort && !i.ext?.motnId && i.ext?.motnTried !== now)
-    .sort((a, b) => (a.ext?.motnTried ?? '').localeCompare(b.ext?.motnTried ?? '')) // a turno: prima quelli provati da più tempo
+    // le serie anche viste o in corso (si riguardano, e servono i link agli episodi), tranne le nascoste
+    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || (i.kind === 'series' && i.status !== 'hidden')) && !i.ext?.toSort && !i.ext?.motnId && i.ext?.motnTried !== now)
+    .sort((a, b) => Number(b.status !== 'done') - Number(a.status !== 'done') || (a.ext?.motnTried ?? '').localeCompare(b.ext?.motnTried ?? '')) // a turno: prima quelli provati da più tempo
     .slice(0, max)
   const patch = {}
   for (const i of todo) {
@@ -76,7 +77,7 @@ export async function watchChanges(key, mine, since, maxPages = 2) {
 export async function watchCheck(key, items, mine, max = 20, touched = new Set()) {
   const now = today(), month = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
   const todo = Object.values(items)
-    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && i.watch?.at !== now && (touched.has(String(i.ext.motnId)) || !i.watch?.at || i.watch.at < month))
+    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || i.status === 'playing' || (i.kind === 'series' && i.status === 'done' && i.ep?.total && i.ep.seen < i.ep.total)) && i.watch?.at !== now && (touched.has(String(i.ext.motnId)) || !i.watch?.at || i.watch.at < month))
     .sort((a, b) => Number(touched.has(String(b.ext.motnId))) - Number(touched.has(String(a.ext.motnId))) || (a.watch?.at ?? '').localeCompare(b.watch?.at ?? ''))
     .slice(0, max)
   const patch = {}, alerts = []
@@ -107,4 +108,16 @@ export async function watchInfo(key, items, max = 15) {
     patch[i.id] = Object.keys(add).length ? { ...i, ...add } : { ...i, ext: { ...i.ext, wiTried: h ? 'none' : now } }
   }
   return patch
+}
+
+/** Link diretti agli episodi di una serie (una richiesta): { "s-e": [{ service, name, type, link }] } */
+export async function episodeLinks(key, motnId) {
+  const show = await get(key, `/shows/${encodeURIComponent(motnId)}?country=${COUNTRY}&series_granularity=episode&output_language=en`)
+  const out = {}
+  ;(show?.seasons ?? []).forEach((se, k) => (se.episodes ?? []).forEach((ep, n) => {
+    const opts = (ep.streamingOptions?.[COUNTRY] ?? []).filter((o) => typeof o.link === 'string' && o.link.startsWith('https://'))
+      .map((o) => ({ service: o.service?.id, name: o.service?.name, type: o.type, link: o.link }))
+    if (opts.length) out[`${k + 1}-${n + 1}`] = opts
+  }))
+  return out
 }

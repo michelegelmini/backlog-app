@@ -28,7 +28,7 @@ export function applyShow(i: Item, s: ShowInfo): { patch: Partial<Item>; fresh: 
   const total = sum(s.seasons)
   const before = i.ep?.total
   const rule = i.ext?.seenRule as SeenRule | undefined
-  const seen = rule ? seenBy(rule, s.seasons) : Math.min(i.ep?.seen ?? 0, total)
+  const seen = rule ? seenBy(rule, s.seasons) : i.epMap ? Object.values(i.epMap).reduce((a, v) => a + [...v].filter((c) => c === '1').length, 0) : Math.min(i.ep?.seen ?? 0, total)
   const ext: Item['ext'] = { ...i.ext, tvmazeId: s.id }
   delete ext.seenRule
   const patch: Partial<Item> = { seasons: s.seasons, next: s.next, ep: { seen, total }, ext }
@@ -47,3 +47,34 @@ export function progress(i: Item) {
   const left = i.ep.total - (i.ep.seen ?? 0)
   return left > 0 ? `${i.ep.seen}/${i.ep.total} episodes · ${left} left` : `All ${i.ep.total} episodes`
 }
+
+/** Episodi visti uno per uno: per ogni stagione una stringa di 0/1 ("0110" = visti E2 ed E3).
+ *  Senza mappa vale il conteggio in ordine (i primi ep.seen episodi) */
+export function isSeen(i: Item, s: number, e: number) {
+  const m = i.epMap?.[s]
+  if (i.epMap) return m?.[e - 1] === '1'
+  const before = (i.seasons ?? []).slice(0, s - 1).reduce((a, b) => a + b, 0)
+  return before + e <= (i.ep?.seen ?? 0)
+}
+const mapOf = (i: Item): Record<number, string> => {
+  if (i.epMap) return { ...i.epMap }
+  const out: Record<number, string> = {}
+  ;(i.seasons ?? []).forEach((n, k) => { out[k + 1] = Array.from({ length: n }, (_, e) => (isSeen(i, k + 1, e + 1) ? '1' : '0')).join('') })
+  return out
+}
+const countOf = (m: Record<number, string>) => Object.values(m).reduce((a, v) => a + [...v].filter((c) => c === '1').length, 0)
+/** Segna o toglie un episodio; torna la modifica (mappa e conteggio) */
+export function toggleEp(i: Item, s: number, e: number): Partial<Item> {
+  const m = mapOf(i), n = i.seasons?.[s - 1] ?? e
+  const bits = (m[s] ?? '').padEnd(n, '0').split('')
+  bits[e - 1] = bits[e - 1] === '1' ? '0' : '1'
+  m[s] = bits.join('')
+  return { epMap: m, ep: { ...i.ep, seen: countOf(m) } }
+}
+/** Stagione intera vista (o non vista) */
+export function setSeason(i: Item, s: number, on: boolean): Partial<Item> {
+  const m = mapOf(i), n = i.seasons?.[s - 1] ?? 0
+  m[s] = (on ? '1' : '0').repeat(n)
+  return { epMap: m, ep: { ...i.ep, seen: countOf(m) } }
+}
+export const seasonSeen = (i: Item, s: number) => { const n = i.seasons?.[s - 1] ?? 0; let c = 0; for (let e = 1; e <= n; e++) if (isSeen(i, s, e)) c++; return c }

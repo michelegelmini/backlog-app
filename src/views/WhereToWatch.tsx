@@ -34,11 +34,12 @@ export function WhereToWatch({ item, onLinked }: { item: Item; onLinked: (i: Ite
       {item.ext?.motnId ? (
         <>
           {opts.length ? (
-            <ul className="rows">
+            <ul className="rows where">
               {opts.map((o) => (
                 <li key={o.service + o.type}><a className="row" href={o.link} target="_blank" rel="noopener noreferrer">
+                  <span className={`play svc-${o.service}${mine.has(o.service + o.type) ? '' : ' off'}`}><span className="glyph">▶</span></span>
                   <span className="grow"><span className="t">{o.name}</span><span className="muted small">{TYPE[o.type] ?? o.type}</span></span>
-                  {mine.has(o.service + o.type) && <span className="pill soft">Stream</span>}
+                  <span className="muted small">Open ›</span>
                 </a></li>
               ))}
             </ul>

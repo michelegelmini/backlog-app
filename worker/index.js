@@ -163,6 +163,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
+    if (pathname === '/api/series/episodes' && request.method === 'GET') return Response.json(await s.episodes(new URL(request.url).searchParams.get('id') ?? ''))
     if (pathname === '/api/series/fill' && request.method === 'POST') return Response.json(await s.shows(Math.min(60, Number(body.max) || 30)))
     if (pathname === '/api/trailer' && request.method === 'GET') return Response.json(await trailer(s, new URL(request.url)))
     if (pathname === '/api/secret/streaming' && request.method === 'POST') {

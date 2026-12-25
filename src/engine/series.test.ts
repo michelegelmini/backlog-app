@@ -25,3 +25,22 @@ describe('serie', () => {
     expect(later.patch.status).toBeUndefined() // lo stato scelto da Michele non cambia
   })
 })
+
+import { isSeen, seasonSeen, setSeason, toggleEp } from './series'
+describe('episodi uno per uno', () => {
+  const s: Item = { ...base, seasons: [3, 2], ep: { seen: 4, total: 5 } }
+  it('senza mappa vale il conteggio in ordine', () => {
+    expect(isSeen(s, 1, 3)).toBe(true); expect(isSeen(s, 2, 1)).toBe(true); expect(isSeen(s, 2, 2)).toBe(false)
+  })
+  it('un episodio in ordine sparso', () => {
+    const p = toggleEp(s, 1, 2)
+    expect(p.epMap).toEqual({ 1: '101', 2: '10' })
+    expect(p.ep?.seen).toBe(3)
+    const q = toggleEp({ ...s, ...p } as Item, 2, 2)
+    expect(q.ep?.seen).toBe(4)
+    expect(seasonSeen({ ...s, ...q } as Item, 2)).toBe(2)
+  })
+  it('stagione intera', () => {
+    expect(setSeason(s, 2, false).ep?.seen).toBe(3)
+  })
+})

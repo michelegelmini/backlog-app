@@ -5,7 +5,7 @@ import { today } from '../engine/merge'
 import type { Item } from '../engine/types'
 import { streamable } from '../engine/watch'
 import { call, isDemo } from '../store'
-import { About, Cover, safe, Seg, TrailerBtn } from '../ui'
+import { About, Cover, safe, Seg, SymBar, TrailerBtn } from '../ui'
 import { metaOf, PlayBtn, Warn } from './WatchRow'
 
 // "To sort": titoli proposti (es. salvati da Michele altrove) in attesa di decisione: status hidden + ext.toSort
@@ -91,7 +91,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
             </div>
             {cur.about && <About text={cur.about} />}
           </div>
-          <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => decide('done')}>Already seen</button></div>
+          <SymBar label="Other choices" value={[] as string[]} onChange={() => decide('done')} options={[{ v: 'seen', l: 'Already seen' }]} />
           <div className="big3 two">
             <button className="b3 no" onClick={() => decide('hidden')}><span>✕</span>Not for me</button>
             <button className="b3 yes" onClick={() => decide('backlog')}><span>♥</span>Wishlist</button>
@@ -138,7 +138,7 @@ export function WatchDiscover({ items, save, mine }: { items: Record<string, Ite
             </div>
             {sg.about && <About text={sg.about} />}
           </div>
-          <div className="others" role="group" aria-label="Other choices"><button className="chip" onClick={() => addS('done')}>Already seen</button></div>
+          <SymBar label="Other choices" value={[] as string[]} onChange={() => addS('done')} options={[{ v: 'seen', l: 'Already seen' }]} />
           <div className="big3 two">
             <button className="b3 no" onClick={() => addS('hidden')}><span>✕</span>Not for me</button>
             <button className="b3 yes" onClick={() => addS('backlog')}><span>♥</span>Wishlist</button>

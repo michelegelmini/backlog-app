@@ -3,11 +3,11 @@
 import { fillPrices } from './prices.js'
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
-import { extra, watchAutoLink, watchChanges, watchCheck, watchInfo, watchShow } from './streaming.js'
+import { episodeLinks, extra, watchAutoLink, watchChanges, watchCheck, watchInfo, watchShow } from './streaming.js'
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
-import { fillShows } from './series.js'
+import { episodeList, fillShows } from './series.js'
 import { planSagas } from '../src/engine/sagas'
 import { collectionParts, suggest } from './tmdb.js'
 import { SAGAS, sameTitle } from '../src/engine/sagas'
@@ -251,6 +251,21 @@ export class BacklogState extends DurableObject {
     await this.ctx.storage.put('st', { ...st, sagaAt: today(), alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
     for (const a of alerts) await this.notify({ title: a.text, body: 'Added to your wishlist.', link: '' }).catch(() => {})
     return { added: alerts.length }
+  }
+
+  // episodi di una serie: titoli da TVmaze (gratis), link diretti da Streaming Availability (1 richiesta, tenuti 30 giorni)
+  async episodes(id) {
+    const i = (await this.items())[id]
+    if (!i || i.kind !== 'series' || !i.ext?.tvmazeId) return { list: [], links: {} }
+    const c = (await this.ctx.storage.get('eps:' + id)) ?? {}
+    const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), month = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
+    if (!c.list || !c.at || c.at < week) { c.list = await episodeList(i.ext.tvmazeId); c.at = today() }
+    const key = await this.secret('motnKey')
+    if (key && i.ext?.motnId && (!c.linksAt || c.linksAt < month) && (await this.motnAllow(1))) {
+      try { c.links = await episodeLinks(key, i.ext.motnId); c.linksAt = today(); await this.motnUse(1, false) } catch (e) { console.log('episode links', e.message) }
+    }
+    await this.ctx.storage.put('eps:' + id, c)
+    return { list: c.list, links: c.links ?? {}, linksAt: c.linksAt }
   }
 
   // serie TV (TVmaze, gratis): episodi e avvisi per quelli nuovi

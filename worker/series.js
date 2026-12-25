@@ -40,3 +40,10 @@ export async function fillShows(items, max, today) {
   }
   return { patch, alerts }
 }
+
+/** Elenco degli episodi (titolo e data) da TVmaze */
+export async function episodeList(tvmazeId) {
+  const r = await fetch(`${API}/shows/${tvmazeId}/episodes`, { headers: { 'user-agent': 'Backlog personal app' } })
+  if (!r.ok) throw new Error('TVmaze HTTP ' + r.status)
+  return (await r.json()).filter((e) => e.number != null && e.season).map((e) => ({ s: e.season, e: e.number, name: String(e.name ?? '').slice(0, 120), date: e.airdate || '' }))
+}

@@ -35,6 +35,7 @@ export interface Item {
   finishedAt?: string
   ep?: { seen: number; total?: number } // serie
   seasons?: number[] // serie: episodi usciti per stagione (TVmaze)
+  epMap?: Record<number, string> // serie: episodi visti uno per uno, per stagione ('0110')
   next?: { date: string; s: number; e: number } // serie: prossimo episodio annunciato
   runtime?: number // minuti, film
   queue?: number // posizione nella coda "Up next" (più basso = prima)

@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { horrorRisk, multiOnly, today, untriaged } from '../engine/merge'
 import type { Item, Status } from '../engine/types'
-import { About, Cover, hours, Sheet, Trailer, where } from '../ui'
+import { About, Cover, hours, Sheet, SymBar, Trailer, where } from '../ui'
 
 type Order = 'never' | 'played'
 
@@ -72,14 +72,8 @@ export function Triage({ items, save, onClose, inline }: { items: Record<string,
             <Trailer i={cur} />
             {cur.about ? <About text={cur.about} /> : <p className="muted small">No description yet: it arrives tonight, or press Fill in genres and descriptions in Settings.</p>}
           </div>
-          <div className="others" role="group" aria-label="Other choices">
-            <button className="chip" onClick={() => decide('backlog', { queue: queueMax + 1 })}>Up next</button>
-            <button className="chip" onClick={() => decide('playing')}>Playing now</button>
-            <button className="chip" onClick={() => decide('done')}>Finished</button>
-            <button className="chip" onClick={() => decide('endless')}>Endless</button>
-            <button className="chip" onClick={() => decide('dropped')}>Dropped</button>
-            <button className="chip" onClick={() => setDone((d) => [...d, cur.id])}>Decide later</button>
-          </div>
+          <SymBar label="Other choices" value={[] as string[]} onChange={(v) => v === 'upnext' ? decide('backlog', { queue: queueMax + 1 }) : v === 'later' ? setDone((d) => [...d, cur.id]) : decide(v as Item['status'])}
+            options={[{ v: 'upnext', l: 'Up next' }, { v: 'playing', l: 'Playing' }, { v: 'done', l: 'Finished' }, { v: 'endless', l: 'Endless' }, { v: 'dropped', l: 'Dropped' }, { v: 'later', l: 'Later' }]} />
           <div className="big3">
             <button className="b3 no" onClick={() => decide('hidden')} aria-label="Not interested"><span>✕</span>Not interested</button>
             <button className="b3 maybe" onClick={() => decide('maybe')} aria-label="Not sure"><span>?</span>Not sure</button>

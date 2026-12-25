@@ -21,6 +21,9 @@ export const SYM: Record<string, React.ReactNode> = {
   wishlist: ic('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'),
   hidden: ic('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.9 3.4M6.6 7.6A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2'),
   never: ic('M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6'),
+  upnext: ic('M4 6h11M4 12h11M4 18h7M18 14v6M15 17l3 3 3-3'),
+  later: ic('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'),
+  seen: ic('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'),
   tosort: ic('M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5'),
 }
 /** Riga di simboli: tutti visibili, scritta piccola sotto, numero in alto a destra */
@@ -46,7 +49,7 @@ export const where = (i: Item) => (i.kind === 'game' ? platformName(i.platform) 
 let MINE: string[] = []
 export const setMine = (m: string[]) => { MINE = m }
 /** Da vedere, già controllato, ma ora non è su nessun mio servizio: copertina in bianco e nero (in attesa dell'avviso) */
-export const waiting = (i: Item) => i.kind !== 'game' && (i.status === 'backlog' || i.status === 'wishlist') && !!i.watch && !onMyServices(i.watch.opts, MINE).length
+export const waiting = (i: Item) => i.kind !== 'game' && (i.status === 'backlog' || i.status === 'wishlist' || (i.kind === 'series' && i.status === 'playing')) && !!i.watch && !onMyServices(i.watch.opts, MINE).length
 
 export function Cover({ i, size = 'm' }: { i: Item; size?: 's' | 'm' | 'l' }) {
   const [bad, setBad] = useState(0)
