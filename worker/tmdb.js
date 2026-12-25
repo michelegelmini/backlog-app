@@ -47,3 +47,12 @@ export async function suggest(token, items, max = 40) {
   }
   return [...score.values()].sort((a, b) => b.score - a.score).slice(0, max)
 }
+
+/** Film di una raccolta TMDB (per l'avviso quando ne annunciano uno nuovo) */
+export async function collectionParts(token, query) {
+  const r = await get(token, `/search/collection?language=en-US&query=${encodeURIComponent(query)}`)
+  const c = r.results?.[0]
+  if (!c) return []
+  const d = await get(token, `/collection/${c.id}?language=en-US`)
+  return (d.parts ?? []).map((p) => ({ tmdbId: p.id, title: p.title, year: yearOf(p), date: p.release_date || '', cover: p.poster_path ? IMG + p.poster_path : undefined, about: p.overview || undefined }))
+}

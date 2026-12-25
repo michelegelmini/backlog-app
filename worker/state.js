@@ -3,12 +3,14 @@
 import { fillPrices } from './prices.js'
 import { DurableObject } from 'cloudflare:workers'
 import { fillGenres } from './genres.js'
-import { extra, watchAutoLink, watchCheck, watchInfo, watchShow } from './streaming.js'
+import { extra, watchAutoLink, watchChanges, watchCheck, watchInfo, watchShow } from './streaming.js'
 import { fillCovers } from './covers.js'
 import { push } from './apns.js'
 import { fillRuntimes } from './runtimes.js'
+import { fillShows } from './series.js'
 import { planSagas } from '../src/engine/sagas'
-import { suggest } from './tmdb.js'
+import { collectionParts, suggest } from './tmdb.js'
+import { SAGAS, sameTitle } from '../src/engine/sagas'
 import { backdateSnaps, cleanupPsn, mergeImport, snapshotOf, today } from '../src/engine/merge'
 
 const ID = /^[A-Za-z0-9_.-]{1,100}$/
@@ -207,16 +209,62 @@ export class BacklogState extends DurableObject {
     const st = (await this.ctx.storage.get('st')) ?? {}
     max = await this.motnAllow(max)
     if (!max) return { checked: 0, alerts: [], budget: true }
-    const { patch, alerts } = await watchCheck(key, await this.items(), st.services ?? [], max)
+    // prima /changes (1-4 richieste per tutta la wishlist), poi solo i titoli toccati e pochi vecchi
+    let touched = new Set()
+    try {
+      const ch = await watchChanges(key, st.services ?? [], st.changesAt ?? 0)
+      touched = ch.ids
+      await this.motnUse(ch.used, true)
+      await this.ctx.storage.put('st', { ...((await this.ctx.storage.get('st')) ?? {}), changesAt: Math.floor(Date.now() / 1000) })
+      max = await this.motnAllow(max)
+    } catch (e) { console.log('changes:', e.message) }
+    const { patch, alerts } = await watchCheck(key, await this.items(), st.services ?? [], max, touched)
     await this.motnUse(Object.keys(patch).length, true)
     const t = Date.now()
     for (const v of Object.values(patch)) v.t = t
     await this.putItems(patch)
     if (alerts.length) {
-      await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
+      const st2 = (await this.ctx.storage.get('st')) ?? {}
+      await this.ctx.storage.put('st', { ...st2, alerts: [...alerts, ...(st2.alerts ?? [])].slice(0, 30) })
       for (const a of alerts) await this.notify({ title: `${a.title} is now streaming on ${a.service}`, body: 'From your wishlist. Tap to open it.', link: a.link }).catch(() => {})
     }
     return { checked: Object.keys(patch).length, alerts }
+  }
+
+  // saghe seguite (st.sagaWatch): se TMDB aggiunge un film alla raccolta, entra in wishlist e arriva un avviso. Una volta a settimana
+  async sagaWatch() {
+    const token = await this.secret('tmdb'), st = (await this.ctx.storage.get('st')) ?? {}
+    const follow = st.sagaWatch ?? []
+    if (!token || !follow.length || (st.sagaAt && st.sagaAt > new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10))) return { added: 0 }
+    const items = await this.items(), put = {}, alerts = []
+    for (const s of SAGAS.filter((x) => x.tmdb && follow.includes(x.id))) {
+      const parts = await collectionParts(token, s.tmdb).catch(() => [])
+      for (const p of parts) {
+        const e = { title: p.title, year: p.year ?? 0 }
+        if (s.entries.some((x) => sameTitle({ id: '', kind: 'film', title: x.title, year: x.year, status: 'backlog', addedAt: '', t: 0 }, e)) || Object.values(items).some((i) => sameTitle(i, e))) continue
+        const id = `film-s-${s.id}-t${p.tmdbId}`
+        put[id] = { id, kind: 'film', title: p.title, year: p.year, cover: p.cover, about: p.about, status: 'backlog', statusByUser: false, addedAt: today(), sagas: [s.id], ext: { tmdbId: p.tmdbId }, t: Date.now() }
+        alerts.push({ id, title: p.title, service: '', link: '', text: `New ${s.name} film: ${p.title}${p.date ? ` (${p.date})` : ''}` })
+      }
+    }
+    await this.putItems(put)
+    await this.ctx.storage.put('st', { ...st, sagaAt: today(), alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
+    for (const a of alerts) await this.notify({ title: a.text, body: 'Added to your wishlist.', link: '' }).catch(() => {})
+    return { added: alerts.length }
+  }
+
+  // serie TV (TVmaze, gratis): episodi e avvisi per quelli nuovi
+  async shows(max) {
+    const st = (await this.ctx.storage.get('st')) ?? {}
+    const { patch, alerts } = await fillShows(await this.items(), max, today())
+    const t = Date.now()
+    for (const v of Object.values(patch)) v.t = t
+    await this.putItems(patch)
+    if (alerts.length) {
+      await this.ctx.storage.put('st', { ...st, alerts: [...alerts, ...(st.alerts ?? [])].slice(0, 30) })
+      for (const a of alerts) await this.notify({ title: a.text, body: 'Tap to open Backlog.', link: '' }).catch(() => {})
+    }
+    return { updated: Object.keys(patch).length, alerts: alerts.length }
   }
 
   // dispositivi con l'app vera che ricevono le notifiche

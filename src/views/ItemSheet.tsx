@@ -6,7 +6,7 @@ import { CINEMA_PER_HOUR, hoursTo, money, perHour } from '../engine/value'
 import { togAdd, togHas, togRemove, useTogether, newList } from '../together'
 import type { Criterion, GameType, Item, Score, Status, Tag } from '../engine/types'
 import { streamable } from '../engine/watch'
-import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, where } from '../ui'
+import { Cover, fam, hours, openTrailer, safe, Sheet, STATUS, SymBar, where } from '../ui'
 import { metaOf, Warn } from './WatchRow'
 import { WhereToWatch } from './WhereToWatch'
 
@@ -81,9 +81,7 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
 
       <div className="field">
         <span className="lab">Status</span>
-        <div className="chips">
-          {(isGame ? ORDER : WATCH_ORDER).map((s) => <button key={s} className="chip" aria-pressed={i.status === s} onClick={() => setStatus(s)}>{word(s)}</button>)}
-        </div>
+        <SymBar label="Status" value={i.status} onChange={setStatus} options={(isGame ? ORDER : WATCH_ORDER).map((s) => ({ v: s, l: word(s) }))} />
       </div>
       {i.status === 'endless' && (
         <label className="field toggle"><input type="checkbox" checked={!!i.fun} onChange={(e) => set({ fun: e.target.checked })} /> Just for fun <span className="muted small">(messing around, no goal)</span></label>
@@ -147,14 +145,27 @@ export function ItemSheet({ item, all, save, remove, onClose, mine = [] }: { ite
       {i.kind === 'series' && (
         <div className="field">
           <span className="lab">Episodes</span>
+          {i.seasons?.length ? (
+            <div className="seasons" role="group" aria-label="Seasons">
+              {i.seasons.map((n, k) => {
+                const before = i.seasons!.slice(0, k).reduce((a, b) => a + b, 0)
+                const seen = Math.max(0, Math.min(n, (i.ep?.seen ?? 0) - before))
+                // tocco su una stagione: visti fino alla fine di quella (di nuovo: fino all'inizio)
+                return <button key={k} className="season" onClick={() => set({ ep: { ...i.ep, seen: seen === n ? before : before + n } })} aria-label={`Season ${k + 1}: ${seen} of ${n} seen`}>
+                  <span className="sk">S{k + 1}</span><span className="bar"><span style={{ width: `${(seen / Math.max(1, n)) * 100}%` }} /></span><span className="sc">{seen}/{n}</span>
+                </button>
+              })}
+            </div>
+          ) : null}
           <div className="stepper">
             <button aria-label="One episode less" onClick={() => set({ ep: { ...i.ep, seen: Math.max(0, (i.ep?.seen ?? 0) - 1) } })}>−</button>
             <span>{i.ep?.seen ?? 0}{i.ep?.total ? ` / ${i.ep.total}` : ''}</span>
             <button aria-label="One episode more" onClick={() => {
-              const seen = (i.ep?.seen ?? 0) + 1
+              const seen = Math.min(i.ep?.total ?? Infinity, (i.ep?.seen ?? 0) + 1)
               set({ ep: { ...i.ep, seen }, ...(i.status === 'backlog' ? { status: 'playing', statusByUser: true, startedAt: i.startedAt ?? today() } : {}) })
             }}>+</button>
           </div>
+          {i.next && <span className="muted small">Next episode: S{i.next.s}{i.next.e ? `E${i.next.e}` : ''} on {i.next.date}</span>}
         </div>
       )}
 

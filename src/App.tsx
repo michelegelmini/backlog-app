@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Item } from './engine/types'
 import { call, isDemo, setSyncKey, useBacklog } from './store'
-import { Icon, TrailerHost } from './ui'
+import { Icon, setMine, TrailerHost } from './ui'
 import { isNative, nativePushEnable } from './native'
 import { AddSheet } from './views/AddSheet'
 import { ItemSheet } from './views/ItemSheet'
@@ -78,6 +78,7 @@ export default function App() {
   const toSort = Object.values(items).filter((i) => i.kind === 'game' && !i.statusByUser && i.status === 'backlog' && !i.deleted).length
   const watchSort = Object.values(items).filter((i) => i.kind !== 'game' && i.ext?.toSort).length
 
+  setMine(s.st.services ?? [])
   return (
     <>
       <TrailerHost />
@@ -105,7 +106,7 @@ export default function App() {
               </div>
             )}
             {tab !== 'wrap' && cur === 'upnext' && <UpNext items={items} sec={tab} mine={s.st.services ?? []} open={(i) => setOpenId(i.id)} save={save} />}
-            {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
+            {tab !== 'wrap' && cur === 'library' && <Library items={items} sec={tab} open={(i) => setOpenId(i.id)} triage={() => setSub({ ...sub, games: 'discover' })} alerts={tab === 'watch' ? s.st.alerts : []} follow={s.st.sagaWatch ?? []} setFollow={(f) => { call('/api/state/settings', { st: { sagaWatch: f } }).then(pull).catch(() => {}) }} clearAlerts={() => { call('/api/alerts/clear', {}).then(pull).catch(() => {}) }} />}
             {tab === 'games' && cur === 'discover' && <Triage inline items={items} save={(i) => save(i)} />}
             {tab === 'watch' && cur === 'discover' && <WatchDiscover items={items} save={save} mine={s.st.services ?? []} />}
             {tab !== 'wrap' && cur === 'stats' && <Stats items={secItems} snaps={s.snaps} sec={tab} />}

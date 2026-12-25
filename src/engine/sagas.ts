@@ -4,7 +4,7 @@ import { normTitle } from './merge'
 // Cosa è già visto lo decide ogni utente nei suoi dati, non qui.
 
 export interface SagaEntry { title: string; year: number; kind?: 'film' | 'series'; warn?: 'horror' | 'gore' }
-export interface Saga { id: string; name: string; entries: SagaEntry[] }
+export interface Saga { id: string; name: string; entries: SagaEntry[]; tmdb?: string } // tmdb: nome della raccolta su TMDB, per l'avviso dei film nuovi
 
 const f = (title: string, year: number): SagaEntry => ({ title, year })
 const s = (title: string, year: number): SagaEntry => ({ title, year, kind: 'series' })
@@ -73,6 +73,7 @@ export const SAGAS: Saga[] = [
     f('Jurassic Park', 1993), f('The Lost World: Jurassic Park', 1997), f('Jurassic Park III', 2001), f('Jurassic World', 2015), f('Jurassic World: Fallen Kingdom', 2018),
     f('Jurassic World Dominion', 2022), f('Jurassic World Rebirth', 2025),
   ] },
+  { id: 'knives', name: 'Knives Out', tmdb: 'Knives Out', entries: [f('Knives Out', 2019), f('Glass Onion: A Knives Out Mystery', 2022), f('Wake Up Dead Man: A Knives Out Mystery', 2025)] },
   { id: 'mi', name: 'Mission: Impossible', entries: [
     f('Mission: Impossible', 1996), f('Mission: Impossible 2', 2000), f('Mission: Impossible III', 2006), f('Mission: Impossible – Ghost Protocol', 2011),
     f('Mission: Impossible – Rogue Nation', 2015), f('Mission: Impossible – Fallout', 2018), f('Mission: Impossible – Dead Reckoning Part One', 2023),

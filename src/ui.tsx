@@ -3,14 +3,50 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { family, platformName } from './engine/stats'
 import type { Item, Status } from './engine/types'
 import { call, isDemo, server } from './store'
+import { onMyServices } from './engine/watch'
 
 export const safe = (u?: string) => (u && /^https:\/\//.test(u) ? u : '')
 export const hours = (m?: number) => (!m ? '' : m < 60 ? `${m} min` : m < 600 ? `${Math.round(m / 6) / 10} h`.replace('.0 h', ' h') : `${Math.round(m / 60)} h`)
 export const STATUS: Record<Status, string> = { backlog: 'Backlog', maybe: 'Not sure', endless: 'Endless', playing: 'Playing', done: 'Finished', dropped: 'Dropped', wishlist: 'Wishlist', hidden: 'Not interested' }
+// simboli degli stati e dei filtri (al posto delle pillole da scorrere: si vedono tutti, scritta piccola sotto)
+const ic = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+export const SYM: Record<string, React.ReactNode> = {
+  all: ic('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'),
+  backlog: ic('M6 3h12v18l-6-4-6 4z'),
+  maybe: ic('M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18h.01'),
+  playing: ic('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 8.5v7l6-3.5z'),
+  endless: ic('M7.5 8.5a3.5 3.5 0 1 0 0 7c3 0 6-7 9-7a3.5 3.5 0 1 1 0 7c-3 0-6-7-9-7z'),
+  done: ic('M5 12.5l4.5 4.5L19 7.5'),
+  dropped: ic('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM6 6l12 12'),
+  wishlist: ic('M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'),
+  hidden: ic('M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.9 3.4M6.6 7.6A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2'),
+  never: ic('M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6'),
+  tosort: ic('M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5'),
+}
+/** Riga di simboli: tutti visibili, scritta piccola sotto, numero in alto a destra */
+export function SymBar<T extends string>({ value, options, onChange, label }: { value: T | T[]; options: { v: T; l: string; n?: number }[]; onChange: (v: T) => void; label: string }) {
+  const on = (v: T) => (Array.isArray(value) ? value.includes(v) : value === v)
+  return (
+    <div className="symbar" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.v} type="button" className="sym" aria-pressed={on(o.v)} onClick={() => onChange(o.v)} aria-label={o.n != null ? `${o.l}, ${o.n}` : o.l}>
+          <span className="si">{SYM[o.v] ?? SYM.all}{o.n != null && o.n > 0 && <span className="sn">{o.n > 999 ? '999+' : o.n}</span>}</span>
+          <span className="sl">{o.l}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
 export const playingWord = (i: Item) => (i.kind === 'game' ? 'Playing' : 'Watching')
 // colore della famiglia di piattaforme (PC verde, PlayStation blu, Nintendo rosso): classe per tile e righe
 export const fam = (i: Item) => (i.kind === 'game' ? 'fam-' + family(i.platform) : 'fam-' + i.kind)
 export const where = (i: Item) => (i.kind === 'game' ? platformName(i.platform) : i.service ?? (i.kind === 'film' ? 'Film' : 'Series'))
+
+// abbonamenti di Michele, impostati dall'app: servono alle copertine per spegnersi se il titolo non è guardabile
+let MINE: string[] = []
+export const setMine = (m: string[]) => { MINE = m }
+/** Da vedere, già controllato, ma ora non è su nessun mio servizio: copertina in bianco e nero (in attesa dell'avviso) */
+export const waiting = (i: Item) => i.kind !== 'game' && (i.status === 'backlog' || i.status === 'wishlist') && !!i.watch && !onMyServices(i.watch.opts, MINE).length
 
 export function Cover({ i, size = 'm' }: { i: Item; size?: 's' | 'm' | 'l' }) {
   const [bad, setBad] = useState(0)
@@ -19,7 +55,7 @@ export function Cover({ i, size = 'm' }: { i: Item; size?: 's' | 'm' | 'l' }) {
   const src = bad === 0 ? safe(i.cover) : bad === 1 ? alt : ''
   useEffect(() => setBad(0), [i.cover])
   return (
-    <span className={`cov ${size} ${i.platform ?? i.kind}`}>
+    <span className={`cov ${size} ${i.platform ?? i.kind}${waiting(i) ? ' wait' : ''}`} title={waiting(i) ? 'Not on your services right now: you get a notice when it arrives' : undefined}>
       {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad((b) => b + 1)} /> : <span className="ph">{i.title.replace(/^the\s+/i, '').slice(0, 1).toUpperCase()}</span>}
     </span>
   )

@@ -144,7 +144,8 @@ async function route(request, env, ctx) {
     if (pathname === '/api/state/settings' && request.method === 'POST') {
       const services = Array.isArray(body.st?.services) ? body.st.services.filter((x) => typeof x === 'string' && /^[a-z0-9]{2,20}$/.test(x)).slice(0, 20) : undefined
       const sections = Array.isArray(body.st?.sections) ? body.st.sections.filter((x) => ['games', 'watch'].includes(x)) : undefined
-      await s.putSettings(Object.fromEntries(Object.entries({ steamId: body.st?.steamId, psnUser: body.st?.psnUser, services, sections }).filter(([, v]) => v !== undefined)))
+      const sagaWatch = Array.isArray(body.st?.sagaWatch) ? body.st.sagaWatch.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,30}$/.test(x)).slice(0, 30) : undefined
+      await s.putSettings(Object.fromEntries(Object.entries({ steamId: body.st?.steamId, psnUser: body.st?.psnUser, services, sections, sagaWatch }).filter(([, v]) => v !== undefined)))
       return Response.json({ ok: true })
     }
     if (pathname === '/api/secret/steam' && request.method === 'POST') {
@@ -162,6 +163,7 @@ async function route(request, env, ctx) {
     if (pathname === '/api/import/steam' && request.method === 'POST') return Response.json(await importSteam(s))
     if (pathname === '/api/import/psn' && request.method === 'POST') return Response.json(await importPsn(s))
     if (pathname === '/api/search' && request.method === 'GET') return search(request)
+    if (pathname === '/api/series/fill' && request.method === 'POST') return Response.json(await s.shows(Math.min(60, Number(body.max) || 30)))
     if (pathname === '/api/trailer' && request.method === 'GET') return Response.json(await trailer(s, new URL(request.url)))
     if (pathname === '/api/secret/streaming' && request.method === 'POST') {
       if (body.key && !/^[A-Za-z0-9_-]{16,128}$/.test(body.key)) return err(400, 'That does not look like a Streaming Availability API key')
@@ -246,6 +248,8 @@ async function nightly(s, guest) {
     // prima il controllo della wishlist (avvisi), poi il resto: Streaming Availability ha 1.000 richieste al mese
     try { await s.watchCheck(8) } catch (e) { console.log('watch:', e.message) }
     try { await s.watchAuto(5) } catch (e) { console.log('watch auto:', e.message) }
+    try { await s.sagaWatch() } catch (e) { console.log('saga watch:', e.message) }
+    try { await s.shows(40) } catch (e) { console.log('shows:', e.message) }
     try { await s.covers(10) } catch (e) { console.log('covers:', e.message) }
     try { await s.watchInfo(3) } catch (e) { console.log('watch info:', e.message) }
     try { await s.runtimes(25) } catch (e) { console.log('runtimes:', e.message) }

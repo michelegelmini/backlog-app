@@ -71,7 +71,7 @@ export async function fillCovers(items, motnKey, max = 10, force = false) {
   const patch = {}
   for (const i of todo.slice(0, max)) {
     let cover = null
-    const tries = i.kind === 'game' ? [() => steam(i), () => wiki(i)] : [() => (motnKey ? motn(motnKey, i) : null), ...(i.kind === 'series' ? [() => itunes(i)] : []), () => wiki(i)]
+    const tries = i.kind === 'game' ? [() => steam(i), () => wiki(i)] : (i.kind === 'series' ? [() => itunes(i), () => wiki(i)] : [...(motnKey && (i.status === 'backlog' || i.status === 'wishlist') ? [() => motn(motnKey, i)] : []), () => wiki(i)]) // Streaming Availability solo per i film da vedere (risparmio)
     let stop = false
     for (const f of tries) {
       try { cover = await f() } catch (e) { cover = null; if (e.message === 'busy') { stop = true; break } }

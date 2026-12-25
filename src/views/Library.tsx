@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { neverOpened, normTitle, untriaged } from '../engine/merge'
 import { family, FAMILY_NAME, type Family } from '../engine/stats'
 import type { Item } from '../engine/types'
-import { Cover, fam, hours, Icon, playingWord, safe, where } from '../ui'
+import { Cover, fam, hours, Icon, playingWord, safe, Seg, SymBar, where } from '../ui'
 import { inSection, type Section } from './UpNext'
 import { SAGAS } from '../engine/sagas'
 
@@ -13,16 +13,18 @@ const FILTERS: [Filter, string][] = [['all', 'All'], ['backlog', 'Backlog'], ['m
 
 // i titoli da smistare (Watch → Discover → To sort) sono salvati come nascosti finché Michele non decide:
 // non vanno in Hidden, che resta solo per quelli scartati davvero
+const WATCHF: Partial<Record<Filter, string>> = { backlog: 'To watch', playing: 'Watching', done: 'Watched', hidden: 'Hidden' }
 const inFilter = (i: Item, f: Filter) => (f === 'all' ? i.status !== 'hidden' : f === 'never' ? neverOpened(i) : f === 'tosort' ? !!i.ext?.toSort : f === 'hidden' ? i.status === 'hidden' && !i.ext?.toSort : i.status === f)
 
-export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: { items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string }[]; clearAlerts?: () => void }) {
+export function Library({ items, sec, open, triage, alerts = [], clearAlerts, follow = [], setFollow }: { follow?: string[]; setFollow?: (f: string[]) => void; items: Record<string, Item>; sec: Section; open: (i: Item) => void; triage: () => void; alerts?: { id: string; title: string; service: string; link: string; text?: string }[]; clearAlerts?: () => void }) {
   const [f, setF] = useState<Filter>('all')
   const [plat, setPlat] = useState<Family | 'any'>('any')
   const [genre, setGenre] = useState('any')
   const [sort, setSort] = useState<Sort>('title')
   const [q, setQ] = useState('')
   const [saga, setSaga] = useState<string | null>(null)
-  const all = useMemo(() => Object.values(items).filter((i) => inSection(sec, i)), [items, sec])
+  const [kind, setKind] = useState<'all' | 'film' | 'series'>('all')
+  const all = useMemo(() => Object.values(items).filter((i) => inSection(sec, i) && (sec !== 'watch' || kind === 'all' || i.kind === kind)), [items, sec, kind])
 
   const toSort = all.filter(untriaged).length
   const nq = normTitle(q)
@@ -57,12 +59,13 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
               </button>
             ))}
           </div>
-          {cur && <p className="muted small">{cur.name}, in release order. <button className="textbtn small" onClick={() => setSaga(null)}>Show everything</button></p>}
+          {cur && <p className="muted small">{cur.name}, in release order. <button className="textbtn small" onClick={() => setSaga(null)}>Show everything</button>
+            {cur.tmdb && setFollow && <> · <button className="textbtn small" aria-pressed={follow.includes(cur.id)} onClick={() => setFollow(follow.includes(cur.id) ? follow.filter((x) => x !== cur.id) : [...follow, cur.id])}>{follow.includes(cur.id) ? '🔔 Notifying new films' : 'Notify me about new films'}</button></>}</p>}
         </section>
       )}
       {alerts.length > 0 && (
         <div className="banner">
-          <span><strong>New on your services</strong>{alerts.slice(0, 3).map((a) => <span key={a.id + a.service} className="small"><a href={a.link} target="_blank" rel="noopener noreferrer">{a.title}</a> is now on {a.service}</span>)}</span>
+          <span><strong>New for you</strong>{alerts.slice(0, 3).map((a) => <span key={a.id + a.service + (a.text ?? '')} className="small">{a.text ? a.text : <><a href={a.link} target="_blank" rel="noopener noreferrer">{a.title}</a> is now on {a.service}</>}</span>)}</span>
           {clearAlerts && <button className="pill soft" onClick={clearAlerts}>OK</button>}
         </div>
       )}
@@ -75,9 +78,8 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
       )}
 
       <section>
-        <div className="chips" role="group" aria-label="Status">
-          {FILTERS.map(([v, l]) => { const c = count(v); return (v === f || c > 0) && <button key={v} className="chip" aria-pressed={v === f} onClick={() => setF(v)}>{l} <span className="c">{c}</span></button> })}
-        </div>
+        {sec === 'watch' && <Seg label="Films or series" value={kind} onChange={setKind} options={[['all', 'All'], ['film', 'Films'], ['series', 'Series']]} />}
+        <SymBar label="Status" value={f} onChange={setF} options={FILTERS.filter(([v]) => v === f || count(v) > 0).map(([v, l]) => ({ v, l: sec === 'watch' ? WATCHF[v] ?? l : l, n: count(v) }))} />
         <div className="tools">
           <label className="search">{Icon.search}<input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" /></label>
           {plats.length > 1 && (
@@ -103,7 +105,7 @@ export function Library({ items, sec, open, triage, alerts = [], clearAlerts }: 
                 <Cover i={i} />
                 {/* copertina grande, pochi dati sopra: voto in alto, ore o stato in basso */}
                 {i.rating ? <span className="tbadge r">★ {i.rating}</span> : null}
-                {i.minutes || i.status === 'playing' ? <span className="tbadge h">{i.minutes ? hours(i.minutes) : playingWord(i)}</span> : null}
+                {i.kind === 'series' && i.ep?.total ? <span className={`tbadge h ${i.ep.seen < i.ep.total && i.status === 'done' ? 'new' : ''}`}>{i.ep.seen >= i.ep.total ? '✓ all' : i.status === 'done' ? `+${i.ep.total - i.ep.seen} new` : `${i.ep.seen}/${i.ep.total}`}</span> : i.minutes || i.status === 'playing' ? <span className="tbadge h">{i.minutes ? hours(i.minutes) : playingWord(i)}</span> : null}
                 {!safe(i.cover) && <span className="t">{i.title}</span>}
               </button>
             ))}

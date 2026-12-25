@@ -35,7 +35,8 @@ export const extra = (i, h) => ({ ...(!i.genres?.length && h.genres?.length ? { 
 export async function watchAutoLink(key, items, max = 10) {
   const now = today()
   const todo = Object.values(items)
-    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist' || i.ext?.toSort) && !i.ext?.motnId && i.ext?.motnTried !== now)
+    // solo wishlist: i titoli To sort si collegano quando Michele li sceglie (risparmio di richieste, 25/12)
+    .filter((i) => i.kind !== 'game' && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && !i.ext?.toSort && !i.ext?.motnId && i.ext?.motnTried !== now)
     .sort((a, b) => (a.ext?.motnTried ?? '').localeCompare(b.ext?.motnTried ?? '')) // a turno: prima quelli provati da più tempo
     .slice(0, max)
   const patch = {}
@@ -50,12 +51,33 @@ export async function watchAutoLink(key, items, max = 10) {
   return patch
 }
 
-/** Ricontrolla i titoli da vedere collegati (i più vecchi prima). Restituisce le modifiche e gli avvisi */
-export async function watchCheck(key, items, mine, max = 20) {
-  const now = today()
+/** Novità sui servizi di Michele dall'ultimo controllo, con /changes: una richiesta per 25 cambi (nuovi arrivi e titoli tolti)
+ *  al posto di una richiesta per ogni titolo della wishlist. Torna gli id del catalogo toccati e quante richieste ha usato */
+export async function watchChanges(key, mine, since, maxPages = 2) {
+  const ids = new Set(), catalogs = mine.filter((x) => /^[a-z0-9]{2,20}$/.test(x)).join(',')
+  let used = 0
+  if (!catalogs) return { ids, used }
+  const from = Math.max(since || 0, Math.floor(Date.now() / 1000) - 30 * 86400)
+  for (const type of ['new', 'removed']) {
+    let cursor = ''
+    for (let p = 0; p < maxPages; p++) {
+      const r = await get(key, `/changes?country=${COUNTRY}&change_type=${type}&item_type=show&catalogs=${catalogs}&from=${from}${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`)
+      used++
+      for (const c of r?.changes ?? []) if (c.showId) ids.add(String(c.showId))
+      if (!r?.hasMore || !r.nextCursor) break
+      cursor = r.nextCursor
+    }
+  }
+  return { ids, used }
+}
+
+/** Ricontrolla i titoli da vedere collegati: prima quelli toccati da /changes, poi a turno quelli non controllati da 30 giorni.
+ *  Restituisce le modifiche e gli avvisi */
+export async function watchCheck(key, items, mine, max = 20, touched = new Set()) {
+  const now = today(), month = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
   const todo = Object.values(items)
-    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && i.watch?.at !== now)
-    .sort((a, b) => (a.watch?.at ?? '').localeCompare(b.watch?.at ?? ''))
+    .filter((i) => i.ext?.motnId && !i.deleted && (i.status === 'backlog' || i.status === 'wishlist') && i.watch?.at !== now && (touched.has(String(i.ext.motnId)) || !i.watch?.at || i.watch.at < month))
+    .sort((a, b) => Number(touched.has(String(b.ext.motnId))) - Number(touched.has(String(a.ext.motnId))) || (a.watch?.at ?? '').localeCompare(b.watch?.at ?? ''))
     .slice(0, max)
   const patch = {}, alerts = []
   for (const i of todo) {
@@ -72,7 +94,8 @@ export async function watchCheck(key, items, mine, max = 20) {
 export async function watchInfo(key, items, max = 15) {
   const now = today()
   const todo = Object.values(items)
-    .filter((i) => i.kind !== 'game' && !i.deleted && !i.genres?.length && i.ext?.wiTried !== now && i.ext?.wiTried !== 'none')
+    // le serie prendono i generi da TVmaze (gratis): qui solo i film
+    .filter((i) => i.kind === 'film' && !i.deleted && !i.genres?.length && i.ext?.wiTried !== now && i.ext?.wiTried !== 'none')
     .slice(0, max)
   const patch = {}
   for (const i of todo) {
